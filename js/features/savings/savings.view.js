@@ -5,7 +5,7 @@ import { todayISO, shortDate, monthLabel } from '../../utils/date.js';
 import {
   listGoals, listTx, addGoal, updateGoal, addTx, updateTx, removeTx, deleteGoalWithHistory, moveGoalHistory,
 } from './savings.service.js';
-import { balanceOf, goalProgress, signed } from './savings.math.js';
+import { balanceOf, goalProgress, countsInBudget } from './savings.math.js';
 
 const COLORS = ['#8DAA91', '#7A9E9F', '#B8996E', '#B5838D', '#9A8FBF', '#D9A066'];
 
@@ -34,6 +34,7 @@ export function mountSavings(el, { onChange } = {}) {
   /* ---------- templates ---------- */
   function goalFormHTML(g = null) {
     const color = g?.color || COLORS[0];
+    const counts = g ? countsInBudget(g) : true;
     return `
       <form class="sv-goal-form inset" data-goal="${esc(g?.id || '')}" novalidate>
         <div class="sv-form-row">
@@ -45,6 +46,14 @@ export function mountSavings(el, { onChange } = {}) {
             <div class="money-input"><span class="prefix">${currencySymbol()}</span><input name="target" inputmode="decimal" placeholder="0.00" value="${g?.target ?? ''}" /></div></label>
           <label class="field"><span>Target date (optional)</span><input type="date" name="targetDate" value="${esc(g?.targetDate || '')}" /></label>
         </div>
+        <fieldset class="sv-mode">
+          <legend>Monthly budget</legend>
+          <label><input type="radio" name="budgetMode" value="deduct" ${counts ? 'checked' : ''} />
+            <span><strong>Deduct from budget</strong><br><span class="muted small">Deposits lower "Remaining", withdrawals add back.</span></span></label>
+          <label><input type="radio" name="budgetMode" value="separate" ${counts ? '' : 'checked'} />
+            <span><strong>Keep separate</strong><br><span class="muted small">Tracked here only. Budget isn't affected.</span></span></label>
+          ${g ? '<p class="muted small">Changing this also recalculates past months for this goal.</p>' : ''}
+        </fieldset>
         <div class="field"><span>Color</span><div class="color-pick">
           ${COLORS.map((c) => `<label><input type="radio" name="color" value="${c}" ${c === color ? 'checked' : ''} aria-label="Color ${c}" /><span style="--c:${c}"></span></label>`).join('')}
         </div></div>
@@ -53,12 +62,16 @@ export function mountSavings(el, { onChange } = {}) {
       </form>`;
   }
 
-  function txFormHTML(goalId, type, tx = null) {
-    const bal = balance(goalId);
+  function txFormHTML(goal, type, tx = null) {
+    const bal = balance(goal.id);
+    const counts = countsInBudget(goal);
+    const hint = !counts ? 'separate from budget'
+      : type === 'deposit' ? 'counts against this month\'s budget' : 'adds back to this month\'s budget';
+    const avail = type === 'withdraw' ? ` · available ${money(bal + (tx && tx.type === 'withdraw' ? tx.amount : 0))}` : '';
     return `
-      <form class="sv-tx-form inset" data-goal="${esc(goalId)}" data-type="${type}" data-tx="${esc(tx?.id || '')}" novalidate>
+      <form class="sv-tx-form inset" data-goal="${esc(goal.id)}" data-type="${type}" data-tx="${esc(tx?.id || '')}" novalidate>
         <p class="small"><strong>${type === 'deposit' ? '+ Deposit' : '− Withdraw'}</strong>
-          <span class="muted">· ${type === 'deposit' ? 'counts against this month\'s budget' : `adds back to this month's budget · available ${money(bal + (tx && type === 'withdraw' ? tx.amount : 0))}`}</span></p>
+          <span class="muted">· ${hint}${avail}</span></p>
         <div class="form-row">
           <label class="field"><span>Amount</span>
             <div class="money-input"><span class="prefix">${currencySymbol()}</span><input name="amount" inputmode="decimal" placeholder="0.00" value="${tx?.amount ?? ''}" /></div></label>
@@ -100,7 +113,7 @@ export function mountSavings(el, { onChange } = {}) {
           <button type="button" class="btn danger-solid small" data-act="delete-all">Delete goal + history</button>
           <button type="button" class="btn ghost small" data-act="cancel">Cancel</button>
         </div>
-        <p class="muted small">Deleting history also removes those deposits from past months' budgets.</p>
+        <p class="muted small">Deleting history also removes those deposits from past months' budgets (if this goal deducts from the budget).</p>
       </div>`;
   }
 
@@ -116,8 +129,8 @@ export function mountSavings(el, { onChange } = {}) {
       const p = goalProgress(g, bal, today);
       const open = panel.goalId === g.id ? panel.mode : null;
       let extra = '';
-      if (open === 'deposit' || open === 'withdraw') extra = txFormHTML(g.id, open);
-      if (open === 'edit-tx') { const t = txs.find((x) => x.id === panel.txId); if (t) extra = txFormHTML(g.id, t.type, t); }
+      if (open === 'deposit' || open === 'withdraw') extra = txFormHTML(g, open);
+      if (open === 'edit-tx') { const t = txs.find((x) => x.id === panel.txId); if (t) extra = txFormHTML(g, t.type, t); }
       if (open === 'history') extra = historyHTML(g.id);
       if (open === 'edit') extra = goalFormHTML(g);
       if (open === 'delete') extra = deleteHTML(g);
@@ -129,6 +142,7 @@ export function mountSavings(el, { onChange } = {}) {
               <span class="muted small">${g.target ? `Target ${money(g.target)}${g.targetDate ? ` by ${shortDate(g.targetDate)}` : ''}` : 'No target'}</span></div>
             <strong class="sv-bal">${money(bal)}</strong>
           </div>
+          <span class="sv-badge ${countsInBudget(g) ? 'deduct' : 'separate'}">${countsInBudget(g) ? '↓ Deducts from budget' : '⇢ Separate from budget'}</span>
           ${p.pct !== null ? `<div class="progress sv-progress"><div style="width:${p.pct}%"></div></div>
             <p class="muted small">${Math.round(p.pct)}% · ${p.note || (p.need !== null ? `Need ${money(p.need)}/month` : `${money(p.remaining)} to go`)}</p>` : ''}
           <div class="sv-actions">
@@ -157,7 +171,7 @@ export function mountSavings(el, { onChange } = {}) {
     if (['deposit', 'withdraw', 'history', 'edit'].includes(act)) {
       panel = panel.goalId === goalId && panel.mode === act ? { goalId: null, mode: null } : { goalId, mode: act };
       showNew = false; render();
-      card && $(`.sv-card[data-goal="${CSS.escape(goalId)}"] input[name=amount]`, el)?.focus();
+      if (card) $(`.sv-card[data-goal="${CSS.escape(goalId)}"] input[name=amount]`, el)?.focus();
       return;
     }
 
@@ -214,11 +228,13 @@ export function mountSavings(el, { onChange } = {}) {
         name, emoji: f.emoji.value.trim() || '💰',
         color: form.querySelector('input[name=color]:checked')?.value || COLORS[0],
         target, targetDate: f.targetDate.value || null,
+        countsInBudget: form.querySelector('input[name=budgetMode]:checked')?.value !== 'separate',
       };
       try {
         if (form.dataset.goal) await updateGoal(form.dataset.goal, g); else addGoal(g);
         showNew = false; panel = { goalId: null, mode: null };
-        await load(); toast(form.dataset.goal ? 'Goal updated ✓' : 'Goal created ✓');
+        await load(); changed();
+        toast(form.dataset.goal ? 'Goal updated ✓' : 'Goal created ✓');
       } catch (e2) { console.error(e2); err.textContent = 'Could not save goal.'; }
       return;
     }

@@ -4,8 +4,17 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export const signed = (t) => (t.type === 'withdraw' ? -Number(t.amount || 0) : Number(t.amount || 0));
 /** Balance of a list of transactions (deposits − withdrawals). */
 export const balanceOf = (txs) => r2(txs.reduce((s, t) => s + signed(t), 0));
-/** Net saved in a month (counts against that month's budget). */
-export const netSaved = (monthTxs) => balanceOf(monthTxs);
+
+/** Does this goal deduct from the monthly budget? (default: yes, for older goals too) */
+export const countsInBudget = (goal) => goal?.countsInBudget !== false;
+
+/** Net saved in a month that counts against that month's budget.
+    Pass `goals` to skip goals set to "Keep separate". */
+export function netSaved(monthTxs, goals = null) {
+  if (!goals) return balanceOf(monthTxs);
+  const separate = new Set(goals.filter((g) => !countsInBudget(g)).map((g) => g.id));
+  return balanceOf(monthTxs.filter((t) => !separate.has(t.goalId)));
+}
 
 export function monthsBetween(fromMk, toMk) {
   const [a, b] = fromMk.split('-').map(Number);
