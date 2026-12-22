@@ -37,7 +37,12 @@
 .sv-mode { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .sv-mode legend { font-size: .85rem; font-weight: 600; color: var(--muted); padding: 0 4px; }
 .sv-mode label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: .9rem; }
-.sv-mode input[type=radio] { margin-top: 4px; accent-color: var(--btn-bg); flex: none; }
+.sv-mode input[type=radio] {
+  width: 18px; height: 18px; padding: 0; margin: 3px 0 0;
+  border: none; box-shadow: none; background: none;
+  accent-color: var(--btn-bg); flex: none;
+}
+.sv-mode label > span { flex: 1; min-width: 0; }
 .sv-history { max-height: 300px; overflow-y: auto; }
 .sv-tx { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--border); }
 .sv-tx:last-child { border-bottom: none; }
