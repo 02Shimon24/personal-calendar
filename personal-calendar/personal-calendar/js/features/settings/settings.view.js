@@ -1,0 +1,94 @@
+/* Settings page — edits the same values as the setup wizard. */
+import { $, esc, toast } from '../../utils/dom.js';
+import { currentMonthKey, monthLabel } from '../../utils/date.js';
+import { state, emit } from '../../core/store.js';
+import { applyTheme } from '../../core/theme.js';
+import { savePrefs, getMonthBudget, setMonthBudget, getCategories } from './settings.service.js';
+import { reassignCategory } from '../budget/budget.service.js';
+import { mountCategoryEditor } from '../shared/categoryEditor.js';
+import { budgetField, readBudget } from '../shared/budgetInput.js';
+
+export async function renderSettings(container) {
+  const p = state.prefs || {};
+  const mk = currentMonthKey();
+  const monthBudget = await getMonthBudget(mk);
+
+  container.innerHTML = `
+    <div class="page-head"><h1>Settings</h1></div>
+    <form class="settings-form" novalidate>
+      <section class="card">
+        <h3>Profile</h3>
+        <label class="field"><span>Display name</span><input name="displayName" maxlength="40" value="${esc(p.displayName || '')}" /></label>
+        <p class="muted small">Signed in as ${esc(state.user?.email || '')} · Timezone: ${esc(p.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone)}</p>
+      </section>
+      <section class="card">
+        <h3>Preferences</h3>
+        <div class="form-row">
+          <label class="field"><span>Currency</span>
+            <select name="currency">${['PHP', 'USD', 'EUR', 'JPY', 'SGD'].map((c) => `<option ${c === (p.currency || 'PHP') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+          <label class="field"><span>Week starts on</span>
+            <select name="weekStart"><option value="Mon" ${p.weekStart !== 'Sun' ? 'selected' : ''}>Monday</option><option value="Sun" ${p.weekStart === 'Sun' ? 'selected' : ''}>Sunday</option></select></label>
+        </div>
+        <label class="field"><span>Theme</span>
+          <select name="theme">${['system', 'light', 'dark'].map((t) => `<option value="${t}" ${t === (p.theme || 'system') ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select></label>
+      </section>
+      <section class="card">
+        <h3>Budget</h3>
+        <div class="form-row">
+          ${budgetField('monthBudget', `This month (${monthLabel(mk)})`, monthBudget || '')}
+          ${budgetField('defaultBudget', 'Default for new months', p.defaultBudget || '')}
+        </div>
+      </section>
+      <section class="card">
+        <h3>Categories</h3>
+        <div class="cat-editor"></div>
+        <p class="muted small">Deleting a category moves its expenses to "Others".</p>
+      </section>
+      <p class="form-error" aria-live="polite"></p>
+      <div class="settings-actions">
+        <button class="btn primary save-btn">Save changes</button>
+        <button type="button" class="btn ghost danger" data-action="logout">Sign out</button>
+      </div>
+    </form>`;
+
+  const form = $('.settings-form', container);
+  const err = $('.form-error', container);
+  const editor = mountCategoryEditor($('.cat-editor', container), getCategories());
+
+  form.addEventListener('change', (e) => { if (e.target.name === 'theme') applyTheme(e.target.value); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const f = form.elements;
+    const displayName = f.displayName.value.trim();
+    if (!displayName) { err.textContent = 'Display name cannot be empty.'; return; }
+    const mb = readBudget(f.monthBudget);
+    if (mb.error) { err.textContent = `This month: ${mb.error}`; return; }
+    const db = readBudget(f.defaultBudget);
+    if (db.error) { err.textContent = `Default: ${db.error}`; return; }
+
+    const btn = $('.save-btn', container);
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const next = {
+        displayName, currency: f.currency.value, weekStart: f.weekStart.value,
+        theme: f.theme.value, defaultBudget: db.value, categories: editor.get(),
+      };
+      await savePrefs(next);
+      await setMonthBudget(mk, mb.value);
+      const removed = editor.removed();
+      if (removed.length) await reassignCategory(removed, 'others');
+      state.prefs = { ...state.prefs, ...next };
+      applyTheme(next.theme);
+      document.querySelector('.greeting') && (document.querySelector('.user-name').textContent = displayName);
+      emit('data-changed');
+      toast('Settings saved ✓');
+    } catch (e2) {
+      console.error(e2);
+      err.textContent = 'Could not save settings. Try again.';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Save changes';
+    }
+  });
+}

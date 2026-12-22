@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF8F4" />
+  <title>My Planner</title>
+  <!-- Apply saved theme before first paint (prevents white flash in dark mode) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme') || 'system';
+        var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="js/features/auth/auth.css" />
+  <link rel="stylesheet" href="js/features/onboarding/onboarding.css" />
+  <link rel="stylesheet" href="js/features/calendar/calendar.css" />
+  <link rel="stylesheet" href="js/features/budget/budget.css" />
+  <link rel="stylesheet" href="js/features/countdown/countdown.css" />
+</head>
+<body>
+  <!-- Loading spinner (shown while checking login) -->
+  <div id="loader" class="loader"><div class="spinner" aria-label="Loading"></div></div>
+
+  <!-- Screens -->
+  <div id="auth-root" hidden></div>
+  <div id="onboarding-root" hidden></div>
+
+  <div id="shell" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">◐</span> My Planner</div>
+      <nav class="side-nav" aria-label="Main">
+        <a href="#calendar" data-route="calendar"><span aria-hidden="true">📅</span>Calendar</a>
+        <a href="#budget" data-route="budget"><span aria-hidden="true">💸</span>Budget</a>
+        <a href="#countdown" data-route="countdown"><span aria-hidden="true">⏳</span>Countdown</a>
+        <a href="#settings" data-route="settings"><span aria-hidden="true">⚙️</span>Settings</a>
+      </nav>
+      <div class="side-foot">
+        <div class="user-chip"><span class="avatar"></span><span class="user-name"></span></div>
+        <button type="button" class="btn ghost small" data-action="logout">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="greeting"></div>
+          <div class="muted small today-label"></div>
+        </div>
+        <div class="topbar-right">
+          <a href="#countdown" id="pinned-chip" class="chip" hidden></a>
+          <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle theme"></button>
+        </div>
+      </header>
+      <main id="view" class="view"></main>
+    </div>
+
+    <nav class="tabbar" aria-label="Main">
+      <a href="#calendar" data-route="calendar"><span aria-hidden="true">📅</span>Calendar</a>
+      <a href="#budget" data-route="budget"><span aria-hidden="true">💸</span>Budget</a>
+      <a href="#countdown" data-route="countdown"><span aria-hidden="true">⏳</span>Countdown</a>
+      <a href="#settings" data-route="settings"><span aria-hidden="true">⚙️</span>Settings</a>
+    </nav>
+  </div>
+
+  <!-- Day panel (side panel on desktop, bottom sheet on mobile) -->
+  <div id="panel-backdrop" class="backdrop"></div>
+  <aside id="day-panel" class="day-panel" aria-label="Day details"></aside>
+
+  <div id="offline-banner" class="offline-banner" hidden>You're offline — changes will sync when you reconnect.</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="confirm-dialog" class="dialog">
+    <form method="dialog">
+      <p id="confirm-msg"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn ghost">Cancel</button>
+        <button value="ok" id="confirm-ok" class="btn danger-solid">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

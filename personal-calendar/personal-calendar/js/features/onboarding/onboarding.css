@@ -1,0 +1,8 @@
+.onb-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+.onb-card { width: min(520px, 100%); padding: 28px; }
+.onb-progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.onb-bar { height: 100%; background: var(--accent); transition: width .3s; }
+.onb-step { margin: 14px 0 4px; }
+.onb-body { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; }
+.onb-body > p { margin-top: -6px; }
+.onb-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
