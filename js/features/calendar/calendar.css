@@ -1,0 +1,65 @@
+.cal-head { align-items: flex-end; }
+.cal-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.nav-btns { display: flex; align-items: center; gap: 6px; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-weekday { font-size: .72rem; color: var(--muted); text-align: center; padding: 4px 0; text-transform: uppercase; letter-spacing: .06em; font-weight: 650; }
+.cal-cell {
+  min-height: 108px; min-width: 0; padding: 8px; text-align: left;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  transition: border-color .15s, transform .1s, box-shadow .15s;
+}
+.cal-cell:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.cal-cell.out { opacity: .42; }
+.cal-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; font-size: .88rem; }
+.cal-cell.today .cal-num { background: var(--btn-bg); color: var(--btn-text); }
+.cal-cell.selected { border-color: var(--accent); background: var(--accent-soft); }
+.cal-chips { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-chip {
+  font-size: .7rem; padding: 1px 6px; border-radius: 5px; border-left: 3px solid var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-more { font-size: .68rem; color: var(--muted); padding-left: 4px; }
+.cal-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.cal-dots { display: flex; gap: 3px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.dot.diary { background: #B8996E; } .dot.goals { background: #8DAA91; }
+.dot.events { background: #7A9E9F; } .dot.spent { background: #B5838D; }
+.cal-spent { font-size: .68rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: .8rem; color: var(--muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Week view */
+.week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.week-col {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px;
+  min-height: 260px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 0;
+}
+.week-col:hover { border-color: var(--accent); }
+.week-col.today { border-color: var(--accent); background: var(--accent-soft); }
+.week-day { font-size: .72rem; text-transform: uppercase; color: var(--muted); font-weight: 650; letter-spacing: .05em; }
+.week-num { font-size: 1.3rem; font-weight: 700; }
+.week-ev { font-size: .78rem; padding: 4px 6px; border-radius: 6px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); overflow: hidden; }
+.week-ev small { display: block; color: var(--muted); }
+.week-meta { margin-top: auto; font-size: .75rem; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+
+/* Day view */
+.day-view { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .day-view { grid-template-columns: 1fr; } }
+
+@media (max-width: 820px) {
+  .cal-head { align-items: stretch; }
+  .cal-controls { width: 100%; justify-content: space-between; }
+  .cal-grid { gap: 3px; }
+  .cal-cell { min-height: 54px; padding: 4px 2px; align-items: center; border-radius: 10px; }
+  .cal-chips, .cal-spent { display: none; }
+  .cal-foot { justify-content: center; }
+  .cal-num { width: 26px; height: 26px; font-size: .82rem; }
+  .week-grid { grid-template-columns: 1fr; }
+  .week-col { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .week-col .week-head { width: 64px; }
+  .week-col .week-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .week-meta { margin-top: 0; width: 100%; flex-direction: row; gap: 10px; }
+}
