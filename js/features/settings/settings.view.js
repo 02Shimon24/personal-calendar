@@ -1,12 +1,13 @@
-/* Settings page — edits the same values as the setup wizard. */
+/* Settings page — edits the same values as the setup wizard, plus 💾 Export. */
 import { $, esc, toast } from '../../utils/dom.js';
-import { currentMonthKey, monthLabel } from '../../utils/date.js';
+import { currentMonthKey, monthLabel, todayISO } from '../../utils/date.js';
 import { state, emit } from '../../core/store.js';
 import { applyTheme } from '../../core/theme.js';
 import { savePrefs, getMonthBudget, setMonthBudget, getCategories } from './settings.service.js';
 import { reassignCategory } from '../budget/budget.service.js';
 import { mountCategoryEditor } from '../shared/categoryEditor.js';
 import { budgetField, readBudget } from '../shared/budgetInput.js';
+import { buildBackup, expensesCSV, savingsCSV, download } from '../export/export.service.js';
 
 export async function renderSettings(container) {
   const p = state.prefs || {};
@@ -44,6 +45,15 @@ export async function renderSettings(container) {
         <div class="cat-editor"></div>
         <p class="muted small">Deleting a category moves its expenses to "Others".</p>
       </section>
+      <section class="card">
+        <h3>💾 Export</h3>
+        <p class="muted small">Download a copy of your data. Keep the JSON backup somewhere safe — it contains your diary.</p>
+        <div class="export-actions" style="margin-top:12px">
+          <button type="button" class="btn ghost small" data-export="json">Full backup (JSON)</button>
+          <button type="button" class="btn ghost small" data-export="expenses">Expenses (CSV)</button>
+          <button type="button" class="btn ghost small" data-export="savings">Savings (CSV)</button>
+        </div>
+      </section>
       <p class="form-error" aria-live="polite"></p>
       <div class="settings-actions">
         <button class="btn primary save-btn">Save changes</button>
@@ -56,6 +66,22 @@ export async function renderSettings(container) {
   const editor = mountCategoryEditor($('.cat-editor', container), getCategories());
 
   form.addEventListener('change', (e) => { if (e.target.name === 'theme') applyTheme(e.target.value); });
+
+  // Export buttons
+  form.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-export]');
+    if (!btn) return;
+    const kind = btn.dataset.export;
+    const stamp = todayISO();
+    btn.disabled = true;
+    try {
+      if (kind === 'json') download(`my-planner-backup-${stamp}.json`, await buildBackup(state.user?.email), 'application/json');
+      if (kind === 'expenses') download(`expenses-${stamp}.csv`, await expensesCSV(), 'text/csv;charset=utf-8');
+      if (kind === 'savings') download(`savings-${stamp}.csv`, await savingsCSV(), 'text/csv;charset=utf-8');
+      toast('Download started ✓');
+    } catch (e2) { console.error(e2); toast('Export failed', 'error'); }
+    finally { btn.disabled = false; }
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

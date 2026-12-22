@@ -1,6 +1,6 @@
 /* App wiring: auth → onboarding check → shell + router. */
 import { $, toast } from './utils/dom.js';
-import { state } from './core/store.js';
+import { state, emit } from './core/store.js';
 import { watchAuth, logout } from './core/auth.js';
 import { applyTheme, currentTheme, nextTheme, themeIcon, themeName } from './core/theme.js';
 import { registerRoute, startRouter, stopRouter } from './core/router.js';
@@ -12,6 +12,7 @@ import { renderBudget } from './features/budget/budget.view.js';
 import { renderCountdowns, startPinnedChip } from './features/countdown/countdown.view.js';
 import { renderSettings } from './features/settings/settings.view.js';
 import { initDayPanel, closeDayPanel } from './features/dayPanel/dayPanel.view.js';
+import { ensureRecurring } from './features/recurring/recurring.service.js';
 import { longDate, todayISO } from './utils/date.js';
 
 registerRoute('calendar', renderCalendar);
@@ -74,6 +75,9 @@ function enterApp() {
   if (!routerStarted) { startRouter($('#view')); routerStarted = true; }
   stopChip?.();
   stopChip = startPinnedChip($('#pinned-chip'));
+  // Add this month's due recurring expenses (e.g. commute) in the background
+  ensureRecurring().then((n) => { if (n) { emit('data-changed'); toast(`Added ${n} recurring expense${n > 1 ? 's' : ''}`); } })
+    .catch((e) => console.error('[recurring]', e));
 }
 
 function renderHeader() {

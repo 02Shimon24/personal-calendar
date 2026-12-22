@@ -1,19 +1,32 @@
-/* Budget page + the Expenses section of the Day panel. */
-import { $, esc, confirmDialog, toast } from '../../utils/dom.js';
+/* Budget page (budget, stats, savings, recurring, expenses) + the Expenses section of the Day panel. */
+import { $, esc, toast } from '../../utils/dom.js';
 import { money } from '../../utils/currency.js';
 import { currentMonthKey, addMonthsKey, monthLabel, shortDate, todayISO } from '../../utils/date.js';
 import { getMonthBudget, setMonthBudget } from '../settings/settings.service.js';
 import { budgetField, readBudget } from '../shared/budgetInput.js';
 import {
-  listExpensesByMonth, listExpensesByDate, addExpense, updateExpense, removeExpense, computeStats,
+  listExpensesByMonth, listExpensesByDate, addExpense, updateExpense, computeStats,
 } from './budget.service.js';
 import { expenseFormHTML, readExpenseForm, fillExpenseForm, expenseRowHTML } from './expenseForm.js';
+import { mountSavings } from '../savings/savings.view.js';
+import { listTxByMonth } from '../savings/savings.service.js';
+import { netSaved } from '../savings/savings.math.js';
+import { mountRecurring, confirmDeleteExpense } from '../recurring/recurring.view.js';
+import { ensureRecurring } from '../recurring/recurring.service.js';
+
+/** Expenses + budget + savings for a month (adds due recurring expenses first). */
+async function loadMonth(mk) {
+  if (mk <= currentMonthKey()) { try { await ensureRecurring(mk); } catch (e) { console.error(e); } }
+  const [expenses, budget, txs] = await Promise.all([listExpensesByMonth(mk), getMonthBudget(mk), listTxByMonth(mk)]);
+  return { expenses, budget, savedNet: netSaved(txs) };
+}
 
 /* ===================== Budget page ===================== */
 export async function renderBudget(container) {
   let mk = currentMonthKey();
   let expenses = [];
   let budget = 0;
+  let savedNet = 0;
   let editingId = null;
 
   container.innerHTML = `
@@ -31,7 +44,9 @@ export async function renderBudget(container) {
       <section class="card"><h3 class="form-title">Add expense</h3>${expenseFormHTML(true)}</section>
       <section class="card"><h3>By category</h3><div class="cat-bars"></div></section>
     </div>
-    <section class="card"><h3>History</h3><div class="exp-history"></div></section>`;
+    <section class="card savings-mount"></section>
+    <section class="card recurring-mount" style="margin-top:16px"></section>
+    <section class="card" style="margin-top:16px"><h3>History</h3><div class="exp-history"></div></section>`;
 
   const form = $('.exp-form', container);
   const hero = $('.budget-hero', container);
@@ -46,14 +61,13 @@ export async function renderBudget(container) {
 
   async function load() {
     $('.month-label', container).textContent = monthLabel(mk);
-    try {
-      [expenses, budget] = await Promise.all([listExpensesByMonth(mk), getMonthBudget(mk)]);
-    } catch (e) { console.error(e); toast('Could not load budget', 'error'); }
+    try { ({ expenses, budget, savedNet } = await loadMonth(mk)); }
+    catch (e) { console.error(e); toast('Could not load budget', 'error'); }
     draw();
   }
 
   function draw() {
-    const s = computeStats(expenses, budget, mk);
+    const s = computeStats(expenses, budget, mk, savedNet);
 
     hero.innerHTML = `
       <div class="hero-top">
@@ -69,11 +83,12 @@ export async function renderBudget(container) {
         </div>
       </form>
       <div class="progress ${s.remaining < 0 ? 'over' : ''}"><div style="width:${s.pct}%"></div></div>
-      <p class="muted small">${money(s.spent)} spent · ${Math.round(s.pctRaw)}% of budget</p>`;
+      <p class="muted small">${money(s.spent)} spent${s.savedNet ? ` · ${money(s.savedNet)} saved` : ''} · ${Math.round(s.pctRaw)}% of budget used</p>`;
 
     const stat = (label, value, cls = '') => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value ${cls}">${value}</div></div>`;
     $('.stats-grid', container).innerHTML = [
       stat('Spent this month', money(s.spent)),
+      stat('Saved this month', money(s.savedNet), s.savedNet > 0 ? 'pos' : ''),
       stat('Remaining', money(s.remaining), s.remaining < 0 ? 'neg' : 'pos'),
       stat('Spent today', s.spentToday === null ? '—' : money(s.spentToday)),
       stat('Daily average', money(s.dailyAvg)),
@@ -95,10 +110,14 @@ export async function renderBudget(container) {
       ? dates.map((d) => `
         <div class="hist-group">
           <div class="hist-date"><span>${shortDate(d)}</span><span>${money(groups[d].reduce((t, x) => t + Number(x.amount), 0))}</span></div>
-          ${groups[d].map(expenseRowHTML).join('')}
+          ${groups[d].map((x) => expenseRowHTML(x).replace('<div class="exp-main"><span>', `<div class="exp-main"><span>${x.recurringId ? '🔁 ' : ''}`)).join('')}
         </div>`).join('')
       : `<div class="empty">Nothing logged yet.</div>`;
   }
+
+  // Savings & recurring sections (both refresh the budget numbers when they change)
+  mountSavings($('.savings-mount', container), { onChange: load });
+  const recurring = mountRecurring($('.recurring-mount', container), { onChange: load });
 
   // Month switcher
   container.querySelector('.month-switch').addEventListener('click', (e) => {
@@ -152,9 +171,10 @@ export async function renderBudget(container) {
       $('.form-title', container).textContent = 'Edit expense';
       form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    if (btn.dataset.act === 'del' && (await confirmDialog('Delete this expense?'))) {
-      try { await removeExpense(id); if (editingId === id) resetForm(); await load(); }
-      catch (err) { toast('Delete failed', 'error'); }
+    if (btn.dataset.act === 'del') {
+      try {
+        if (await confirmDeleteExpense(x)) { if (editingId === id) resetForm(); await load(); recurring.reload(); }
+      } catch (err) { console.error(err); toast('Delete failed', 'error'); }
     }
   });
 
@@ -177,15 +197,18 @@ export async function renderDayExpenses(el, date) {
   const form = $('.exp-form', el);
 
   async function load() {
-    let monthItems = [], budget = 0;
+    let month = { expenses: [], budget: 0, savedNet: 0 };
     try {
-      [items, monthItems, budget] = await Promise.all([listExpensesByDate(date), listExpensesByMonth(mk), getMonthBudget(mk)]);
+      month = await loadMonth(mk);
+      items = await listExpensesByDate(date);
     } catch (e) { console.error(e); }
     const total = items.reduce((t, x) => t + Number(x.amount), 0);
     $('.day-total', el).textContent = items.length ? `Total ${money(total)}` : '';
-    $('.exp-list', el).innerHTML = items.length ? items.map(expenseRowHTML).join('') : `<div class="empty">No expenses this day.</div>`;
-    const s = computeStats(monthItems, budget, mk);
-    $('.month-left', el).textContent = `${monthLabel(mk)}: ${money(s.remaining)} left of ${money(budget)}`;
+    $('.exp-list', el).innerHTML = items.length
+      ? items.map((x) => expenseRowHTML(x).replace('<div class="exp-main"><span>', `<div class="exp-main"><span>${x.recurringId ? '🔁 ' : ''}`)).join('')
+      : `<div class="empty">No expenses this day.</div>`;
+    const s = computeStats(month.expenses, month.budget, mk, month.savedNet);
+    $('.month-left', el).textContent = `${monthLabel(mk)}: ${money(s.remaining)} left of ${money(month.budget)}${s.savedNet ? ` (after ${money(s.savedNet)} saved)` : ''}`;
   }
 
   function reset() { editingId = null; fillExpenseForm(form, null); }
@@ -206,10 +229,11 @@ export async function renderDayExpenses(el, date) {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const id = btn.closest('.exp-row').dataset.id;
-    if (btn.dataset.act === 'edit') { editingId = id; fillExpenseForm(form, items.find((x) => x.id === id)); form.elements.amount.focus(); }
-    if (btn.dataset.act === 'del' && (await confirmDialog('Delete this expense?'))) {
-      try { await removeExpense(id); if (editingId === id) reset(); await load(); }
-      catch (err) { toast('Delete failed', 'error'); }
+    const x = items.find((i) => i.id === id);
+    if (btn.dataset.act === 'edit') { editingId = id; fillExpenseForm(form, x); form.elements.amount.focus(); }
+    if (btn.dataset.act === 'del') {
+      try { if (await confirmDeleteExpense(x)) { if (editingId === id) reset(); await load(); } }
+      catch (err) { console.error(err); toast('Delete failed', 'error'); }
     }
   });
 
