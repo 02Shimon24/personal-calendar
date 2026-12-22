@@ -27,11 +27,17 @@
 .sv-top { display: flex; align-items: center; gap: 10px; }
 .sv-ico { width: 36px; height: 36px; border-radius: var(--radius-sm); display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--c) 22%, transparent); font-size: 1.1rem; }
 .sv-bal { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sv-badge { display: inline-block; margin-top: 8px; font-size: .72rem; font-weight: 650; padding: 2px 8px; border-radius: var(--radius-btn); background: var(--surface-2); color: var(--muted); }
+.sv-badge.deduct { background: var(--accent-soft); color: var(--text); }
 .sv-progress > div { background: var(--c); }
 .sv-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
 .sv-form-row { display: flex; gap: 12px; }
 .sv-emoji { width: 72px; flex: none; }
 .sv-emoji input { text-align: center; }
+.sv-mode { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sv-mode legend { font-size: .85rem; font-weight: 600; color: var(--muted); padding: 0 4px; }
+.sv-mode label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: .9rem; }
+.sv-mode input[type=radio] { margin-top: 4px; accent-color: var(--btn-bg); flex: none; }
 .sv-history { max-height: 300px; overflow-y: auto; }
 .sv-tx { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--border); }
 .sv-tx:last-child { border-bottom: none; }

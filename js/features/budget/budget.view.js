@@ -9,17 +9,22 @@ import {
 } from './budget.service.js';
 import { expenseFormHTML, readExpenseForm, fillExpenseForm, expenseRowHTML } from './expenseForm.js';
 import { mountSavings } from '../savings/savings.view.js';
-import { listTxByMonth } from '../savings/savings.service.js';
+import { listTxByMonth, listGoals } from '../savings/savings.service.js';
 import { netSaved } from '../savings/savings.math.js';
 import { mountRecurring, confirmDeleteExpense } from '../recurring/recurring.view.js';
 import { ensureRecurring } from '../recurring/recurring.service.js';
 
-/** Expenses + budget + savings for a month (adds due recurring expenses first). */
+/** Expenses + budget + savings for a month (adds due recurring expenses first).
+    Only goals set to "Deduct from budget" count in savedNet. */
 async function loadMonth(mk) {
   if (mk <= currentMonthKey()) { try { await ensureRecurring(mk); } catch (e) { console.error(e); } }
-  const [expenses, budget, txs] = await Promise.all([listExpensesByMonth(mk), getMonthBudget(mk), listTxByMonth(mk)]);
-  return { expenses, budget, savedNet: netSaved(txs) };
+  const [expenses, budget, txs, goals] = await Promise.all([
+    listExpensesByMonth(mk), getMonthBudget(mk), listTxByMonth(mk), listGoals(),
+  ]);
+  return { expenses, budget, savedNet: netSaved(txs, goals) };
 }
+
+const rowWithIcon = (x) => expenseRowHTML(x).replace('<div class="exp-main"><span>', `<div class="exp-main"><span>${x.recurringId ? '🔁 ' : ''}`);
 
 /* ===================== Budget page ===================== */
 export async function renderBudget(container) {
@@ -88,7 +93,7 @@ export async function renderBudget(container) {
     const stat = (label, value, cls = '') => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value ${cls}">${value}</div></div>`;
     $('.stats-grid', container).innerHTML = [
       stat('Spent this month', money(s.spent)),
-      stat('Saved this month', money(s.savedNet), s.savedNet > 0 ? 'pos' : ''),
+      stat('Saved (from budget)', money(s.savedNet), s.savedNet > 0 ? 'pos' : ''),
       stat('Remaining', money(s.remaining), s.remaining < 0 ? 'neg' : 'pos'),
       stat('Spent today', s.spentToday === null ? '—' : money(s.spentToday)),
       stat('Daily average', money(s.dailyAvg)),
@@ -110,7 +115,7 @@ export async function renderBudget(container) {
       ? dates.map((d) => `
         <div class="hist-group">
           <div class="hist-date"><span>${shortDate(d)}</span><span>${money(groups[d].reduce((t, x) => t + Number(x.amount), 0))}</span></div>
-          ${groups[d].map((x) => expenseRowHTML(x).replace('<div class="exp-main"><span>', `<div class="exp-main"><span>${x.recurringId ? '🔁 ' : ''}`)).join('')}
+          ${groups[d].map(rowWithIcon).join('')}
         </div>`).join('')
       : `<div class="empty">Nothing logged yet.</div>`;
   }
@@ -204,9 +209,7 @@ export async function renderDayExpenses(el, date) {
     } catch (e) { console.error(e); }
     const total = items.reduce((t, x) => t + Number(x.amount), 0);
     $('.day-total', el).textContent = items.length ? `Total ${money(total)}` : '';
-    $('.exp-list', el).innerHTML = items.length
-      ? items.map((x) => expenseRowHTML(x).replace('<div class="exp-main"><span>', `<div class="exp-main"><span>${x.recurringId ? '🔁 ' : ''}`)).join('')
-      : `<div class="empty">No expenses this day.</div>`;
+    $('.exp-list', el).innerHTML = items.length ? items.map(rowWithIcon).join('') : `<div class="empty">No expenses this day.</div>`;
     const s = computeStats(month.expenses, month.budget, mk, month.savedNet);
     $('.month-left', el).textContent = `${monthLabel(mk)}: ${money(s.remaining)} left of ${money(month.budget)}${s.savedNet ? ` (after ${money(s.savedNet)} saved)` : ''}`;
   }
