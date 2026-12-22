@@ -1,5 +1,5 @@
 /* App wiring: auth → onboarding check → shell + router. */
-import { $, $$, toast } from './utils/dom.js';
+import { $, toast } from './utils/dom.js';
 import { state } from './core/store.js';
 import { watchAuth, logout } from './core/auth.js';
 import { applyTheme, currentTheme, nextTheme, themeIcon, themeName } from './core/theme.js';

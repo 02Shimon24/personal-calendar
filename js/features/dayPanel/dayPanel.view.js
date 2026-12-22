@@ -37,8 +37,8 @@ export async function renderDayContent(container, date) {
     renderDayExpenses(sec('expenses'), date),
   ]);
   results.forEach((r) => r.status === 'rejected' && console.error(r.reason));
-  const fns = results.map((r) => r.value).filter((f) => typeof f === 'function');
-  return () => fns.forEach((f) => f());
+  const fns = results.map((r) => r.value).filter((fn) => typeof fn === 'function');
+  return () => fns.forEach((fn) => fn());
 }
 
 export async function openDayPanel(date) {

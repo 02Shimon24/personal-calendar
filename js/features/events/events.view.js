@@ -27,6 +27,7 @@ export async function renderEvents(el, date) {
 
   const listEl = $('.ev-list', el);
   const form = $('.ev-form', el);
+  const f = form.elements;
   const err = $('.form-error', form);
   let events = [];
   let editingId = null;
@@ -46,14 +47,14 @@ export async function renderEvents(el, date) {
     editingId = ev?.id || null;
     form.hidden = false;
     err.textContent = '';
-    form.elements.title.value = ev?.title || '';
-    form.elements.start.value = ev?.start || '';
-    form.elements.end.value = ev?.end || '';
-    form.elements.notes.value = ev?.notes || '';
+    f.title.value = ev?.title || '';
+    f.start.value = ev?.start || '';
+    f.end.value = ev?.end || '';
+    f.notes.value = ev?.notes || '';
     const color = ev?.color || EVENT_COLORS[0];
     form.querySelectorAll('input[name=color]').forEach((r) => { r.checked = r.value === color; });
     $('.ev-del', form).hidden = !editingId;
-    form.elements.title.focus();
+    f.title.focus();
   }
   const closeForm = () => { form.hidden = true; editingId = null; };
 
@@ -68,11 +69,11 @@ export async function renderEvents(el, date) {
     e.preventDefault();
     const ev = {
       date,
-      title: form.elements.title.value.trim(),
-      start: form.elements.start.value,
-      end: form.elements.end.value,
+      title: f.title.value.trim(),
+      start: f.start.value,
+      end: f.end.value,
       color: form.querySelector('input[name=color]:checked')?.value || EVENT_COLORS[0],
-      notes: form.elements.notes.value.trim(),
+      notes: f.notes.value.trim(),
     };
     if (!ev.title) { err.textContent = 'Please add a title.'; return; }
     if (ev.end && !ev.start) { err.textContent = 'Add a start time too.'; return; }

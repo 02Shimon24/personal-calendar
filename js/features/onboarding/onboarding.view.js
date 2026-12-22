@@ -9,6 +9,7 @@ import { budgetField, readBudget } from '../shared/budgetInput.js';
 import { addCountdown } from '../countdown/countdown.service.js';
 
 const STEPS = ['Profile', 'Preferences', 'Budget', 'Categories', 'Countdown'];
+const TITLES = ['What should we call you?', 'Your preferences', 'Set your monthly budget', 'Expense categories', 'Anything to count down to?'];
 
 export function renderOnboarding(root, user, onDone) {
   const data = {
@@ -42,8 +43,6 @@ export function renderOnboarding(root, user, onDone) {
   const backBtn = $('.onb-back', root);
   const nextBtn = $('.onb-next', root);
 
-  const TITLES = ['What should we call you?', 'Your preferences', 'Set your monthly budget', 'Expense categories', 'Anything to count down to?'];
-
   function render() {
     err.textContent = '';
     $('.onb-bar', root).style.width = `${((step + 1) / STEPS.length) * 100}%`;
@@ -65,7 +64,7 @@ export function renderOnboarding(root, user, onDone) {
         <select name="theme">${['system', 'light', 'dark'].map((t) => `<option value="${t}" ${t === data.theme ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select></label>`;
 
     if (step === 2) {
-      state.prefs = { ...(state.prefs || {}), currency: data.currency }; // so the ₱ symbol matches
+      state.prefs = { ...(state.prefs || {}), currency: data.currency }; // so the currency symbol matches
       body.innerHTML = `${budgetField('budget', `Budget for ${monthLabel(currentMonthKey())}`, data.budget)}
         <p class="muted small">This also becomes the default for future months. You can change any month later.</p>`;
     }

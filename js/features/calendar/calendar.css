@@ -7,7 +7,7 @@
 .cal-cell {
   min-height: 108px; min-width: 0; padding: 8px; text-align: left;
   display: flex; flex-direction: column; align-items: stretch; gap: 3px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
   transition: border-color .15s, transform .1s, box-shadow .15s;
 }
 .cal-cell:hover { border-color: var(--accent); box-shadow: var(--shadow); }
@@ -17,7 +17,7 @@
 .cal-cell.selected { border-color: var(--accent); background: var(--accent-soft); }
 .cal-chips { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cal-chip {
-  font-size: .7rem; padding: 1px 6px; border-radius: 5px; border-left: 3px solid var(--c);
+  font-size: .7rem; padding: 1px 6px; border-radius: 3px; border-left: 3px solid var(--c);
   background: color-mix(in srgb, var(--c) 16%, transparent);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -34,14 +34,14 @@
 /* Week view */
 .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .week-col {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px;
   min-height: 260px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 0;
 }
 .week-col:hover { border-color: var(--accent); }
 .week-col.today { border-color: var(--accent); background: var(--accent-soft); }
 .week-day { font-size: .72rem; text-transform: uppercase; color: var(--muted); font-weight: 650; letter-spacing: .05em; }
 .week-num { font-size: 1.3rem; font-weight: 700; }
-.week-ev { font-size: .78rem; padding: 4px 6px; border-radius: 6px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); overflow: hidden; }
+.week-ev { font-size: .78rem; padding: 4px 6px; border-radius: 3px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); overflow: hidden; }
 .week-ev small { display: block; color: var(--muted); }
 .week-meta { margin-top: auto; font-size: .75rem; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
 
@@ -53,7 +53,7 @@
   .cal-head { align-items: stretch; }
   .cal-controls { width: 100%; justify-content: space-between; }
   .cal-grid { gap: 3px; }
-  .cal-cell { min-height: 54px; padding: 4px 2px; align-items: center; border-radius: 10px; }
+  .cal-cell { min-height: 54px; padding: 4px 2px; align-items: center; }
   .cal-chips, .cal-spent { display: none; }
   .cal-foot { justify-content: center; }
   .cal-num { width: 26px; height: 26px; font-size: .82rem; }

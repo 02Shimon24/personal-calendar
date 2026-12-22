@@ -65,15 +65,15 @@ export async function renderSettings(container) {
     if (!displayName) { err.textContent = 'Display name cannot be empty.'; return; }
     const mb = readBudget(f.monthBudget);
     if (mb.error) { err.textContent = `This month: ${mb.error}`; return; }
-    const db = readBudget(f.defaultBudget);
-    if (db.error) { err.textContent = `Default: ${db.error}`; return; }
+    const dbud = readBudget(f.defaultBudget);
+    if (dbud.error) { err.textContent = `Default: ${dbud.error}`; return; }
 
     const btn = $('.save-btn', container);
     btn.disabled = true; btn.textContent = 'Saving…';
     try {
       const next = {
         displayName, currency: f.currency.value, weekStart: f.weekStart.value,
-        theme: f.theme.value, defaultBudget: db.value, categories: editor.get(),
+        theme: f.theme.value, defaultBudget: dbud.value, categories: editor.get(),
       };
       await savePrefs(next);
       await setMonthBudget(mk, mb.value);
@@ -81,7 +81,8 @@ export async function renderSettings(container) {
       if (removed.length) await reassignCategory(removed, 'others');
       state.prefs = { ...state.prefs, ...next };
       applyTheme(next.theme);
-      document.querySelector('.greeting') && (document.querySelector('.user-name').textContent = displayName);
+      const nameEl = document.querySelector('.user-name');
+      if (nameEl) nameEl.textContent = displayName;
       emit('data-changed');
       toast('Settings saved ✓');
     } catch (e2) {

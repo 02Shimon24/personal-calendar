@@ -111,17 +111,17 @@ export async function renderBudget(container) {
   // Budget edit (inline)
   hero.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
-    const f = $('.budget-edit', hero);
-    if (act === 'edit-budget') { f.hidden = false; f.elements.budget.focus(); }
-    if (act === 'cancel-budget') f.hidden = true;
+    const bf = $('.budget-edit', hero);
+    if (act === 'edit-budget') { bf.hidden = false; bf.elements.budget.focus(); }
+    if (act === 'cancel-budget') bf.hidden = true;
   });
   hero.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const f = e.target;
-    const r = readBudget(f.elements.budget);
-    if (r.error) { $('.form-error', f).textContent = r.error; return; }
+    const bf = e.target;
+    const r = readBudget(bf.elements.budget);
+    if (r.error) { $('.form-error', bf).textContent = r.error; return; }
     try { await setMonthBudget(mk, r.value); budget = r.value; draw(); toast('Budget updated ✓'); }
-    catch (err) { $('.form-error', f).textContent = 'Could not save.'; }
+    catch (err) { $('.form-error', bf).textContent = 'Could not save.'; }
   });
 
   // Add / edit expense

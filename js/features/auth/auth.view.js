@@ -31,6 +31,7 @@ export function renderAuth(root) {
     </div></div>`;
 
   const form = $('.auth-form', root);
+  const f = form.elements;
   const err = $('.form-error', root);
   const ok = $('.form-ok', root);
   const submit = $('.auth-submit', root);
@@ -43,7 +44,7 @@ export function renderAuth(root) {
     $('.auth-title', root).textContent = TEXT[m].title;
     submit.textContent = TEXT[m].submit;
     $('.pw-field', root).hidden = m === 'reset';
-    form.elements.password.autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+    f.password.autocomplete = m === 'signup' ? 'new-password' : 'current-password';
     links.innerHTML = m === 'signin'
       ? `<button type="button" class="link" data-mode="reset">Forgot password?</button>
          <button type="button" class="link" data-mode="signup">Create an account</button>`
@@ -66,8 +67,8 @@ export function renderAuth(root) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     err.textContent = ''; ok.textContent = '';
-    const email = form.elements.email.value.trim();
-    const password = form.elements.password.value;
+    const email = f.email.value.trim();
+    const password = f.password.value;
     if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Please enter a valid email.'; return; }
     if (mode !== 'reset' && password.length < 6) { err.textContent = 'Password must be at least 6 characters.'; return; }
     busy(true);

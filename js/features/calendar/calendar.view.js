@@ -1,4 +1,4 @@
-/* Calendar page: Month / Week / Day views. Clicking a date opens the Day panel. */
+/* Calendar page: Daily line + Month / Week / Day views. Clicking a date opens the Day panel. */
 import { $, esc, toast } from '../../utils/dom.js';
 import { money } from '../../utils/currency.js';
 import {
@@ -11,6 +11,7 @@ import { listGoalsRange, hasGoals } from '../goals/goals.service.js';
 import { listEventsRange } from '../events/events.service.js';
 import { listExpensesRange } from '../budget/budget.service.js';
 import { openDayPanel, renderDayContent } from '../dayPanel/dayPanel.view.js';
+import { mountQuoteCard } from '../quotes/quotes.view.js';
 
 /** Builds { 'YYYY-MM-DD': { diary, goals, events:[], spent } } for a date range. */
 async function loadMarkers(start, end) {
@@ -36,6 +37,7 @@ export async function renderCalendar(container) {
   let dayCleanup = null;
 
   container.innerHTML = `
+    <div class="quote-mount"></div>
     <div class="page-head cal-head">
       <div><h1 class="cal-title"></h1></div>
       <div class="cal-controls">
@@ -51,6 +53,7 @@ export async function renderCalendar(container) {
     </div>
     <div class="cal-body"></div>`;
 
+  const stopQuote = mountQuoteCard($('.quote-mount', container)); // Daily Classic Line
   const body = $('.cal-body', container);
   const title = $('.cal-title', container);
 
@@ -169,5 +172,5 @@ export async function renderCalendar(container) {
   const off = on('data-changed', () => { if (state.calendarMode !== 'day') draw(); });
 
   await draw();
-  return () => { off(); dayCleanup?.(); token++; };
+  return () => { off(); stopQuote?.(); dayCleanup?.(); token++; };
 }

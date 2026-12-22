@@ -1,0 +1,25 @@
+.quote-card {
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; margin-bottom: 20px;
+}
+.quote-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.quote-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.quote-text {
+  margin: 10px 0 6px; font-family: var(--font-serif); font-size: 1.18rem; line-height: 1.55; font-style: italic;
+}
+.quote-text.loading { color: var(--muted); font-size: 1rem; }
+.quote-by { font-size: .88rem; color: var(--muted); }
+.quote-by strong { color: var(--text); font-weight: 650; }
+.quote-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.quote-favs { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
+.quote-favs summary { cursor: pointer; font-size: .85rem; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.fav-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+.fav-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.fav-item div { flex: 1; min-width: 0; }
+.fav-item q { font-family: var(--font-serif); font-style: italic; }
+.fav-item small { display: block; color: var(--muted); margin-top: 2px; }
+@media (max-width: 480px) {
+  .quote-card { padding: 14px 16px; }
+  .quote-text { font-size: 1.05rem; }
+  .quote-actions .btn { flex: 1; }
+}

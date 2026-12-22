@@ -23,6 +23,7 @@ export async function renderCountdowns(container) {
 
   const grid = $('.cd-grid', container);
   const form = $('.cd-form', container);
+  const f = form.elements;
   const err = $('.form-error', form);
   let items = [];
 
@@ -60,8 +61,8 @@ export async function renderCountdowns(container) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     err.textContent = '';
-    const title = form.elements.title.value.trim();
-    const target = form.elements.target.value;
+    const title = f.title.value.trim();
+    const target = f.target.value;
     if (!title) { err.textContent = 'Please add a title.'; return; }
     if (!target) { err.textContent = 'Pick a date & time.'; return; }
     if (new Date(target) <= new Date()) { err.textContent = 'Pick a date in the future.'; return; }
