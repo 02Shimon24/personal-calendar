@@ -2,7 +2,6 @@
 import { esc } from '../../utils/dom.js';
 import { money, currencySymbol, parseAmount } from '../../utils/currency.js';
 import { getCategories, categoryById } from '../settings/settings.service.js';
-
 export function expenseFormHTML(withDate) {
   return `
     <form class="exp-form" novalidate>
@@ -14,7 +13,7 @@ export function expenseFormHTML(withDate) {
           <select name="categoryId">${getCategories().map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('')}</select></label>
       </div>
       ${withDate ? `<label class="field"><span>Date</span><input type="date" name="date" /></label>` : ''}
-      <label class="field"><span>Note</span><input name="note" maxlength="120" placeholder="e.g. Lunch" /></label>
+      <label class="field"><span>What was it for?</span><input name="note" maxlength="120" placeholder="e.g. Lunch, Grab, Load" required /></label>
       <p class="form-error" aria-live="polite"></p>
       <div class="form-actions">
         <button class="btn primary exp-submit">Add expense</button>
@@ -22,21 +21,21 @@ export function expenseFormHTML(withDate) {
       </div>
     </form>`;
 }
-
 /** → { value:{amount,categoryId,note,date?} } or { error } */
 export function readExpenseForm(form) {
   const f = form.elements;
   const amount = parseAmount(f.amount.value);
   if (!Number.isFinite(amount) || amount <= 0) return { error: 'Enter an amount greater than 0.' };
   if (amount > 1e9) return { error: 'That amount looks too large.' };
-  const value = { amount, categoryId: f.categoryId.value, note: f.note.value.trim() };
+  const note = f.note.value.trim().replace(/\s+/g, ' ');
+  if (!note) { f.note.focus(); return { error: 'Add a short note, e.g. Lunch, Grab, Load.' }; }
+  const value = { amount, categoryId: f.categoryId.value, note };
   if (f.date) {
     if (!f.date.value) return { error: 'Pick a date.' };
     value.date = f.date.value;
   }
   return { value };
 }
-
 export function fillExpenseForm(form, x) {
   const f = form.elements;
   f.amount.value = x ? x.amount : '';
@@ -47,7 +46,6 @@ export function fillExpenseForm(form, x) {
   form.querySelector('.exp-cancel').hidden = !x;
   form.querySelector('.form-error').textContent = '';
 }
-
 export function expenseRowHTML(x) {
   const c = categoryById(x.categoryId);
   return `

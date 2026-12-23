@@ -3,7 +3,7 @@ import { $, esc, toast } from '../../utils/dom.js';
 import { money, currencySymbol, parseAmount } from '../../utils/currency.js';
 import { getCategories, getLimits, saveLimits } from '../settings/settings.service.js';
 import { limitStatus, monthProgress } from './limits.math.js';
-
+import { openBreakdown } from '../breakdown/breakdown.view.js';
 /** Renders into `el`. stats = computeStats(...) result, mk = viewed month. */
 export function renderLimitsCard(el, stats, mk, { onSaved } = {}) {
   const limits = getLimits();
@@ -12,7 +12,6 @@ export function renderLimitsCard(el, stats, mk, { onSaved } = {}) {
     const cats = getCategories()
     .filter((c) => spentBy[c.id] || limits[c.id])
     .sort((a, b) => (spentBy[b.id]?.total || 0) - (spentBy[a.id]?.total || 0));
-
   const rows = cats.map((c) => {
     const spent = spentBy[c.id]?.total || 0;
     const count = spentBy[c.id]?.count || 0;
@@ -31,9 +30,12 @@ export function renderLimitsCard(el, stats, mk, { onSaved } = {}) {
           : st.level === 'warn' ? `🟡 ${Math.round(st.pct)}% used` : `🟢 ${Math.round(st.pct)}% used · ${money(lim - spent)} left`}</p>` : ''}
       </div>`;
   }).join('');
-
   el.innerHTML = `
-    <div class="sec-head"><h3>🎯 By category</h3><button type="button" class="btn ghost small" data-act="edit-limits">Edit limits</button></div>
+    <div class="sec-head"><h3>🎯 By category</h3>
+      <div class="lim-actions">
+        ${stats.byCat.length ? '<button type="button" class="btn ghost small" data-act="breakdown">Show breakdown</button>' : ''}
+        <button type="button" class="btn ghost small" data-act="edit-limits">Edit limits</button>
+      </div></div>
     <div class="lim-bars">${rows || '<div class="empty">No expenses this month.</div>'}</div>
     <form class="lim-form inset" novalidate hidden>
       <p class="muted small">Monthly limit per category. Leave empty for no limit. Applies to every month.</p>
@@ -44,12 +46,12 @@ export function renderLimitsCard(el, stats, mk, { onSaved } = {}) {
       <p class="form-error" aria-live="polite"></p>
       <div class="form-actions"><button class="btn primary small">Save limits</button><button type="button" class="btn ghost small" data-act="cancel-limits">Cancel</button></div>
     </form>`;
-
   const form = $('.lim-form', el);
   el.onclick = (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'edit-limits') { form.hidden = !form.hidden; }
     if (act === 'cancel-limits') form.hidden = true;
+    if (act === 'breakdown') openBreakdown(mk);
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
