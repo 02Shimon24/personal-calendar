@@ -16,9 +16,43 @@
 .hist-group + .hist-group { margin-top: 14px; }
 .hist-date { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); font-weight: 650; padding: 4px; border-bottom: 1px solid var(--border); }
 
-/* ---------- Shared (drop 1) ---------- */
+/* ---------- Shared ---------- */
 .inset { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px; margin-top: 10px; }
 .dialog-actions.wrap { flex-wrap: wrap; }
+
+/* ---------- 📈 Forecast ---------- */
+.fc-result { font-size: 1.05rem; margin-bottom: 4px; }
+.fc-result strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.fc-result.pos strong { color: var(--success); }
+.fc-result.neg strong { color: var(--danger); }
+.fc-table { margin-top: 14px; border-top: 1px solid var(--border); }
+.fc-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 8px; padding: 8px 2px; border-bottom: 1px solid var(--border); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.fc-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-h { font-size: .75rem; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ---------- 🎯 Limits ---------- */
+.cat-bar-fill.lim-ok { background: var(--success); }
+.cat-bar-fill.lim-warn { background: #D4A72C; }
+.cat-bar-fill.lim-over { background: var(--danger); }
+.lim-note { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+.lim-note.over { color: var(--danger); font-weight: 600; }
+.lim-row { display: grid; grid-template-columns: 1fr 160px; align-items: center; gap: 10px; font-size: .9rem; }
+.lim-form > .lim-row + .lim-row { margin-top: 6px; }
+
+/* ---------- 🛒 Wishlist ---------- */
+.wl-check-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wl-verdict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .88rem; margin-top: 8px; min-height: 22px; }
+.wl-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-btn); white-space: nowrap; }
+.wl-badge.fine { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.wl-badge.tight { background: color-mix(in srgb, #D4A72C 20%, transparent); color: #A57F16; }
+.wl-badge.over { background: var(--danger-soft); color: var(--danger); }
+[data-theme="dark"] .wl-badge.tight { color: #E5C057; }
+.wl-list { margin-top: 12px; }
+.wl-item { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.wl-item:last-child { border-bottom: none; }
+.wl-item a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.wl-actions { display: flex; gap: 6px; }
+.wl-saved { margin-top: 10px; }
 
 /* ---------- 💰 Savings ---------- */
 .sv-total { font-size: 1.6rem; font-weight: 750; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
@@ -37,11 +71,7 @@
 .sv-mode { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .sv-mode legend { font-size: .85rem; font-weight: 600; color: var(--muted); padding: 0 4px; }
 .sv-mode label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: .9rem; }
-.sv-mode input[type=radio] {
-  width: 18px; height: 18px; padding: 0; margin: 3px 0 0;
-  border: none; box-shadow: none; background: none;
-  accent-color: var(--btn-bg); flex: none;
-}
+.sv-mode input[type=radio] { margin-top: 3px; }
 .sv-mode label > span { flex: 1; min-width: 0; }
 .sv-history { max-height: 300px; overflow-y: auto; }
 .sv-tx { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--border); }
@@ -64,4 +94,9 @@
   .stats-grid { grid-template-columns: 1fr 1fr; } .stat-value { font-size: 1.05rem; } .month-label { min-width: 0; }
   .sv-grid { grid-template-columns: 1fr; }
   .rc-badge { display: none; }
+  .wl-check-row { grid-template-columns: 1fr; }
+  .wl-actions { width: 100%; justify-content: flex-end; }
+  .lim-row { grid-template-columns: 1fr 130px; }
+  .fc-row { grid-template-columns: 1.1fr 1fr 1fr; }
+  .fc-row span:last-child { display: none; }
 }

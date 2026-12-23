@@ -1,5 +1,6 @@
-/* Budget page (budget, stats, savings, recurring, expenses) + the Expenses section of the Day panel. */
-import { $, esc, toast } from '../../utils/dom.js';
+/* Budget page: budget, stats, forecast, expenses + limits, wishlist, savings, recurring, history.
+   Also the Expenses section of the Day panel. */
+import { $, toast } from '../../utils/dom.js';
 import { money } from '../../utils/currency.js';
 import { currentMonthKey, addMonthsKey, monthLabel, shortDate, todayISO } from '../../utils/date.js';
 import { getMonthBudget, setMonthBudget } from '../settings/settings.service.js';
@@ -13,6 +14,9 @@ import { listTxByMonth, listGoals } from '../savings/savings.service.js';
 import { netSaved } from '../savings/savings.math.js';
 import { mountRecurring, confirmDeleteExpense } from '../recurring/recurring.view.js';
 import { ensureRecurring } from '../recurring/recurring.service.js';
+import { renderLimitsCard } from '../limits/limits.view.js';
+import { renderForecast } from '../forecast/forecast.view.js';
+import { mountWishlist } from '../wishlist/wishlist.view.js';
 
 /** Expenses + budget + savings for a month (adds due recurring expenses first).
     Only goals set to "Deduct from budget" count in savedNet. */
@@ -21,7 +25,7 @@ async function loadMonth(mk) {
   const [expenses, budget, txs, goals] = await Promise.all([
     listExpensesByMonth(mk), getMonthBudget(mk), listTxByMonth(mk), listGoals(),
   ]);
-  return { expenses, budget, savedNet: netSaved(txs, goals) };
+  return { expenses, budget, savedNet: netSaved(txs, goals), goals };
 }
 
 const rowWithIcon = (x) => expenseRowHTML(x).replace('<div class="exp-main"><span>', `<div class="exp-main"><span>${x.recurringId ? '🔁 ' : ''}`);
@@ -32,6 +36,7 @@ export async function renderBudget(container) {
   let expenses = [];
   let budget = 0;
   let savedNet = 0;
+  let goals = [];
   let editingId = null;
 
   container.innerHTML = `
@@ -45,16 +50,19 @@ export async function renderBudget(container) {
     </div>
     <section class="card budget-hero"></section>
     <div class="stats-grid"></div>
+    <section class="card forecast-mount" style="margin-top:16px"></section>
     <div class="two-col">
       <section class="card"><h3 class="form-title">Add expense</h3>${expenseFormHTML(true)}</section>
-      <section class="card"><h3>By category</h3><div class="cat-bars"></div></section>
+      <section class="card limits-mount"></section>
     </div>
-    <section class="card savings-mount"></section>
+    <section class="card wishlist-mount"></section>
+    <section class="card savings-mount" style="margin-top:16px"></section>
     <section class="card recurring-mount" style="margin-top:16px"></section>
     <section class="card" style="margin-top:16px"><h3>History</h3><div class="exp-history"></div></section>`;
 
   const form = $('.exp-form', container);
   const hero = $('.budget-hero', container);
+  const forecastEl = $('.forecast-mount', container);
 
   function defaultDate() { return mk === currentMonthKey() ? todayISO() : `${mk}-01`; }
   function resetForm() {
@@ -66,9 +74,14 @@ export async function renderBudget(container) {
 
   async function load() {
     $('.month-label', container).textContent = monthLabel(mk);
-    try { ({ expenses, budget, savedNet } = await loadMonth(mk)); }
+    try { ({ expenses, budget, savedNet, goals } = await loadMonth(mk)); }
     catch (e) { console.error(e); toast('Could not load budget', 'error'); }
     draw();
+    // Forecast only makes sense for the current month
+    if (mk === currentMonthKey()) {
+      forecastEl.hidden = false;
+      renderForecast(forecastEl, { expenses, budget, savedNet }, goals).catch((e) => console.error(e));
+    } else forecastEl.hidden = true;
   }
 
   function draw() {
@@ -100,13 +113,7 @@ export async function renderBudget(container) {
       stat(`Safe to spend / day${s.daysLeft ? ` (${s.daysLeft}d left)` : ''}`, s.safePerDay === null ? '—' : money(s.safePerDay)),
     ].join('');
 
-    $('.cat-bars', container).innerHTML = s.byCat.length
-      ? s.byCat.map(({ cat, total, count }) => `
-        <div class="cat-bar">
-          <div class="cat-bar-top"><span>${esc(cat.emoji)} ${esc(cat.name)} <span class="muted small">(${count})</span></span><strong>${money(total)}</strong></div>
-          <div class="cat-bar-track"><div class="cat-bar-fill" style="--c:${esc(cat.color)};width:${s.spent ? (total / s.spent) * 100 : 0}%"></div></div>
-        </div>`).join('')
-      : `<div class="empty">No expenses this month.</div>`;
+    renderLimitsCard($('.limits-mount', container), s, mk, { onSaved: draw });
 
     const groups = {};
     expenses.forEach((x) => (groups[x.date] ??= []).push(x));
@@ -120,8 +127,17 @@ export async function renderBudget(container) {
       : `<div class="empty">Nothing logged yet.</div>`;
   }
 
-  // Savings & recurring sections (both refresh the budget numbers when they change)
-  mountSavings($('.savings-mount', container), { onChange: load });
+  // Wishlist always checks against the CURRENT month
+  const currentContext = async () => {
+    const cm = currentMonthKey();
+    const m = mk === cm ? { expenses, budget, savedNet } : await loadMonth(cm);
+    const s = computeStats(m.expenses, m.budget, cm, m.savedNet);
+    return { remaining: s.remaining, daysLeft: s.daysLeft };
+  };
+
+  // Sections that refresh the budget numbers when they change
+  const wishlist = mountWishlist($('.wishlist-mount', container), { getContext: currentContext, onChange: load });
+  mountSavings($('.savings-mount', container), { onChange: async () => { await load(); wishlist.reload(); } });
   const recurring = mountRecurring($('.recurring-mount', container), { onChange: load });
 
   // Month switcher
@@ -144,7 +160,7 @@ export async function renderBudget(container) {
     const bf = e.target;
     const r = readBudget(bf.elements.budget);
     if (r.error) { $('.form-error', bf).textContent = r.error; return; }
-    try { await setMonthBudget(mk, r.value); budget = r.value; draw(); toast('Budget updated ✓'); }
+    try { await setMonthBudget(mk, r.value); toast('Budget updated ✓'); await load(); wishlist.reload(); }
     catch (err) { $('.form-error', bf).textContent = 'Could not save.'; }
   });
 
@@ -159,7 +175,7 @@ export async function renderBudget(container) {
       const keepDate = form.elements.date.value;
       resetForm();
       form.elements.date.value = keepDate;
-      await load();
+      await load(); wishlist.reload();
     } catch (err) { console.error(err); $('.form-error', form).textContent = 'Could not save expense.'; }
   });
   $('.exp-cancel', form).addEventListener('click', resetForm);
@@ -178,13 +194,14 @@ export async function renderBudget(container) {
     }
     if (btn.dataset.act === 'del') {
       try {
-        if (await confirmDeleteExpense(x)) { if (editingId === id) resetForm(); await load(); recurring.reload(); }
+        if (await confirmDeleteExpense(x)) { if (editingId === id) resetForm(); await load(); recurring.reload(); wishlist.reload(); }
       } catch (err) { console.error(err); toast('Delete failed', 'error'); }
     }
   });
 
   resetForm();
   await load();
+  return () => wishlist.stop();
 }
 
 /* ===================== Day panel section ===================== */
