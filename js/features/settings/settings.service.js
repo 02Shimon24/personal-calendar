@@ -28,3 +28,14 @@ export async function getMonthBudget(mk) {
   return doc?.amount ?? state.prefs?.defaultBudget ?? 0;
 }
 export const setMonthBudget = (mk, amount) => setOne(`budgets/${mk}`, { month: mk, amount });
+
+/* ---------- Category limits (stored as a list so removed limits really disappear) ---------- */
+/** → { categoryId: amount } */
+export const getLimits = () =>
+  Object.fromEntries((state.prefs?.categoryLimits || []).map((l) => [l.categoryId, l.amount]));
+/** limits: { categoryId: amount } (missing/0 = no limit) */
+export async function saveLimits(limits) {
+  const list = Object.entries(limits).filter(([, a]) => a > 0).map(([categoryId, amount]) => ({ categoryId, amount }));
+  await savePrefs({ categoryLimits: list });
+  state.prefs = { ...state.prefs, categoryLimits: list };
+}
