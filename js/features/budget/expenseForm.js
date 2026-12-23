@@ -2,6 +2,10 @@
 import { esc } from '../../utils/dom.js';
 import { money, currencySymbol, parseAmount } from '../../utils/currency.js';
 import { getCategories, categoryById } from '../settings/settings.service.js';
+import { initItemPicker, snapNote, rememberNote } from './itemPicker.js';
+
+initItemPicker(); // suggestion dropdown for every expense form
+
 export function expenseFormHTML(withDate) {
   return `
     <form class="exp-form" novalidate>
@@ -13,7 +17,12 @@ export function expenseFormHTML(withDate) {
           <select name="categoryId">${getCategories().map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</option>`).join('')}</select></label>
       </div>
       ${withDate ? `<label class="field"><span>Date</span><input type="date" name="date" /></label>` : ''}
-      <label class="field"><span>What was it for?</span><input name="note" maxlength="120" placeholder="e.g. Lunch, Grab, Load" required /></label>
+      <label class="field"><span>What was it for?</span>
+        <div class="ip-wrap">
+          <input name="note" maxlength="120" placeholder="Pick or type, e.g. Lunch" autocomplete="off" required
+            role="combobox" aria-autocomplete="list" aria-expanded="false" />
+          <ul class="ip-list" role="listbox" hidden></ul>
+        </div></label>
       <p class="form-error" aria-live="polite"></p>
       <div class="form-actions">
         <button class="btn primary exp-submit">Add expense</button>
@@ -27,13 +36,13 @@ export function readExpenseForm(form) {
   const amount = parseAmount(f.amount.value);
   if (!Number.isFinite(amount) || amount <= 0) return { error: 'Enter an amount greater than 0.' };
   if (amount > 1e9) return { error: 'That amount looks too large.' };
-  const note = f.note.value.trim().replace(/\s+/g, ' ');
-  if (!note) { f.note.focus(); return { error: 'Add a short note, e.g. Lunch, Grab, Load.' }; }
+  if (!f.note.value.trim()) { f.note.focus(); return { error: 'Add a short note, e.g. Lunch, Grab, Load.' }; }
+  if (f.date && !f.date.value) return { error: 'Pick a date.' };
+  // "streetfoods" → "Streetfood" if that already exists in this category
+  const note = snapNote(f.categoryId.value, f.note.value);
+  rememberNote(f.categoryId.value, note);
   const value = { amount, categoryId: f.categoryId.value, note };
-  if (f.date) {
-    if (!f.date.value) return { error: 'Pick a date.' };
-    value.date = f.date.value;
-  }
+  if (f.date) value.date = f.date.value;
   return { value };
 }
 export function fillExpenseForm(form, x) {
