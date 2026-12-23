@@ -9,7 +9,9 @@ export function renderLimitsCard(el, stats, mk, { onSaved } = {}) {
   const limits = getLimits();
   const monthPct = monthProgress(mk);
   const spentBy = Object.fromEntries(stats.byCat.map((b) => [b.cat.id, b]));
-  const cats = getCategories().filter((c) => spentBy[c.id] || limits[c.id]);
+    const cats = getCategories()
+    .filter((c) => spentBy[c.id] || limits[c.id])
+    .sort((a, b) => (spentBy[b.id]?.total || 0) - (spentBy[a.id]?.total || 0));
 
   const rows = cats.map((c) => {
     const spent = spentBy[c.id]?.total || 0;
