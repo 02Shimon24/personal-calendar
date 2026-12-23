@@ -8,7 +8,9 @@ import { bookProgress } from './reading.math.js';
 
 const STATUS = { reading: 'Reading', want: 'Want to read', finished: 'Finished' };
 
-export async function renderReading(container) {
+export async function renderReading(outer) {
+  outer.innerHTML = '<div class="rd-root"></div>';
+  const container = outer.firstElementChild; // fresh element each visit → no stacked handlers
   let books = [];
   let sessions = [];
   let passages = [];
