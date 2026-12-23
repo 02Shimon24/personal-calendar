@@ -17,7 +17,9 @@ import { renderSettings } from './features/settings/settings.view.js';
 import { initDayPanel, closeDayPanel } from './features/dayPanel/dayPanel.view.js';
 import { ensureRecurring } from './features/recurring/recurring.service.js';
 import { longDate, todayISO } from './utils/date.js';
+import { renderBreakdown } from './features/breakdown/breakdown.view.js';
 
+registerRoute('breakdown', renderBreakdown);
 registerRoute('calendar', renderCalendar);
 registerRoute('budget', renderBudget);
 registerRoute('reading', renderReading);
