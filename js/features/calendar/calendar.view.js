@@ -1,4 +1,4 @@
-/* Calendar page: Daily line + Month / Week / Day views. Clicking a date opens the Day panel. */
+/* Calendar page: Daily line + search/review + Month / Week / Day views. Clicking a date opens the Day panel. */
 import { $, esc, toast } from '../../utils/dom.js';
 import { money } from '../../utils/currency.js';
 import {
@@ -12,6 +12,7 @@ import { listEventsRange } from '../events/events.service.js';
 import { listExpensesRange } from '../budget/budget.service.js';
 import { openDayPanel, renderDayContent } from '../dayPanel/dayPanel.view.js';
 import { mountQuoteCard } from '../quotes/quotes.view.js';
+import { mountDiarySearch } from '../search/search.view.js';
 
 /** Builds { 'YYYY-MM-DD': { diary, goals, events:[], spent } } for a date range. */
 async function loadMarkers(start, end) {
@@ -38,6 +39,10 @@ export async function renderCalendar(container) {
 
   container.innerHTML = `
     <div class="quote-mount"></div>
+    <div class="cal-tools">
+      <div class="search-mount" style="flex:1;min-width:200px;max-width:420px"></div>
+      <a class="btn ghost small review-link" href="#review">📊 Month review</a>
+    </div>
     <div class="page-head cal-head">
       <div><h1 class="cal-title"></h1></div>
       <div class="cal-controls">
@@ -54,12 +59,15 @@ export async function renderCalendar(container) {
     <div class="cal-body"></div>`;
 
   const stopQuote = mountQuoteCard($('.quote-mount', container)); // Daily Classic Line
+  const stopSearch = mountDiarySearch($('.search-mount', container));
   const body = $('.cal-body', container);
   const title = $('.cal-title', container);
+  const reviewLink = $('.review-link', container);
 
   async function draw() {
     const my = ++token;
     dayCleanup?.(); dayCleanup = null;
+    reviewLink.href = `#review/${state.calendarMode === 'month' ? state.viewMonth : state.selectedDate.slice(0, 7)}`;
     container.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.calendarMode));
     try {
       if (state.calendarMode === 'month') await drawMonth(my);
@@ -137,7 +145,6 @@ export async function renderCalendar(container) {
     if (my === token) dayCleanup = c; else c?.();
   }
 
-  // View mode switch
   container.querySelector('.seg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-mode]');
     if (!b || b.dataset.mode === state.calendarMode) return;
@@ -146,7 +153,6 @@ export async function renderCalendar(container) {
     draw();
   });
 
-  // Prev / Today / Next
   container.querySelector('.nav-btns').addEventListener('click', (e) => {
     const b = e.target.closest('[data-nav]');
     if (!b) return;
@@ -158,7 +164,6 @@ export async function renderCalendar(container) {
     draw();
   });
 
-  // Click a date → Day panel
   body.addEventListener('click', (e) => {
     const cell = e.target.closest('[data-date]');
     if (!cell) return;
@@ -168,9 +173,8 @@ export async function renderCalendar(container) {
     openDayPanel(cell.dataset.date);
   });
 
-  // Refresh markers when the day panel closes / data changes (not in Day view, to avoid losing typing)
   const off = on('data-changed', () => { if (state.calendarMode !== 'day') draw(); });
 
   await draw();
-  return () => { off(); stopQuote?.(); dayCleanup?.(); token++; };
+  return () => { off(); stopQuote?.(); stopSearch?.(); dayCleanup?.(); token++; };
 }

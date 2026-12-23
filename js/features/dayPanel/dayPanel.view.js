@@ -7,6 +7,7 @@ import { renderDiary } from '../diary/diary.view.js';
 import { renderGoals } from '../goals/goals.view.js';
 import { renderEvents } from '../events/events.view.js';
 import { renderDayExpenses } from '../budget/budget.view.js';
+import { renderDayReading } from '../reading/reading.view.js';
 
 let panel = null;
 let backdrop = null;
@@ -18,23 +19,25 @@ export function initDayPanel() {
   backdrop = $('#panel-backdrop');
   backdrop.addEventListener('click', () => closeDayPanel());
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && panel.classList.contains('open') && !$('#confirm-dialog').open) closeDayPanel();
+    if (e.key === 'Escape' && panel.classList.contains('open') && !document.querySelector('dialog[open]')) closeDayPanel();
   });
 }
 
-/** Renders all 4 sections into a container. Returns a cleanup (saves pending edits). */
+/** Renders all sections into a container. Returns a cleanup (saves pending edits). */
 export async function renderDayContent(container, date) {
   container.innerHTML = `
     <section class="day-sec" data-sec="diary"></section>
     <section class="day-sec" data-sec="goals"></section>
     <section class="day-sec" data-sec="events"></section>
-    <section class="day-sec" data-sec="expenses"></section>`;
+    <section class="day-sec" data-sec="expenses"></section>
+    <section class="day-sec" data-sec="reading"></section>`;
   const sec = (n) => container.querySelector(`[data-sec="${n}"]`);
   const results = await Promise.allSettled([
     renderDiary(sec('diary'), date),
     renderGoals(sec('goals'), date),
     renderEvents(sec('events'), date),
     renderDayExpenses(sec('expenses'), date),
+    renderDayReading(sec('reading'), date),
   ]);
   results.forEach((r) => r.status === 'rejected' && console.error(r.reason));
   const fns = results.map((r) => r.value).filter((fn) => typeof fn === 'function');

@@ -5,17 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#FAF8F4" />
   <title>My Planner</title>
-  <!-- Apply saved theme before first paint (prevents white flash in dark mode) -->
+  <!-- Apply saved theme + palette before first paint (prevents a flash of the wrong colors) -->
   <script>
     (function () {
       try {
         var t = localStorage.getItem('theme') || 'system';
         var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-palette', localStorage.getItem('palette') || 'sand');
       } catch (e) {}
     })();
   </script>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="My Planner" />
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/layout.css" />
@@ -26,6 +32,9 @@
   <link rel="stylesheet" href="js/features/budget/budget.css" />
   <link rel="stylesheet" href="js/features/countdown/countdown.css" />
   <link rel="stylesheet" href="js/features/quotes/quotes.css" />
+  <link rel="stylesheet" href="js/features/reading/reading.css" />
+  <link rel="stylesheet" href="js/features/review/review.css" />
+  <link rel="stylesheet" href="js/features/search/search.css" />
 </head>
 <body>
   <!-- Loading spinner (shown while checking login) -->
@@ -41,6 +50,7 @@
       <nav class="side-nav" aria-label="Main">
         <a href="#calendar" data-route="calendar"><span aria-hidden="true">📅</span>Calendar</a>
         <a href="#budget" data-route="budget"><span aria-hidden="true">💸</span>Budget</a>
+        <a href="#reading" data-route="reading"><span aria-hidden="true">📚</span>Reading</a>
         <a href="#countdown" data-route="countdown"><span aria-hidden="true">⏳</span>Countdown</a>
         <a href="#settings" data-route="settings"><span aria-hidden="true">⚙️</span>Settings</a>
       </nav>
@@ -58,7 +68,7 @@
         </div>
         <div class="topbar-right">
           <a href="#countdown" id="pinned-chip" class="chip" hidden></a>
-          <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle theme"></button>
+          <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle light/dark mode"></button>
         </div>
       </header>
       <main id="view" class="view"></main>
@@ -67,6 +77,7 @@
     <nav class="tabbar" aria-label="Main">
       <a href="#calendar" data-route="calendar"><span aria-hidden="true">📅</span>Calendar</a>
       <a href="#budget" data-route="budget"><span aria-hidden="true">💸</span>Budget</a>
+      <a href="#reading" data-route="reading"><span aria-hidden="true">📚</span>Reading</a>
       <a href="#countdown" data-route="countdown"><span aria-hidden="true">⏳</span>Countdown</a>
       <a href="#settings" data-route="settings"><span aria-hidden="true">⚙️</span>Settings</a>
     </nav>
@@ -77,6 +88,10 @@
   <aside id="day-panel" class="day-panel" aria-label="Day details"></aside>
 
   <div id="offline-banner" class="offline-banner" hidden>You're offline — changes will sync when you reconnect.</div>
+  <div id="update-banner" class="update-banner" hidden>
+    <span>New version available</span>
+    <button type="button" class="btn primary small" id="update-reload">Reload</button>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <dialog id="confirm-dialog" class="dialog">

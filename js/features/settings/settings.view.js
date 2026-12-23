@@ -1,8 +1,8 @@
-/* Settings page — edits the same values as the setup wizard, plus 💾 Export. */
+/* Settings page — profile, appearance (mode + color scheme), budget, categories, reading, export. */
 import { $, esc, toast } from '../../utils/dom.js';
 import { currentMonthKey, monthLabel, todayISO } from '../../utils/date.js';
 import { state, emit } from '../../core/store.js';
-import { applyTheme } from '../../core/theme.js';
+import { applyTheme, applyPalette, PALETTES, currentPalette } from '../../core/theme.js';
 import { savePrefs, getMonthBudget, setMonthBudget, getCategories } from './settings.service.js';
 import { reassignCategory } from '../budget/budget.service.js';
 import { mountCategoryEditor } from '../shared/categoryEditor.js';
@@ -13,6 +13,8 @@ export async function renderSettings(container) {
   const p = state.prefs || {};
   const mk = currentMonthKey();
   const monthBudget = await getMonthBudget(mk);
+  const palette = p.palette || currentPalette();
+  const passageEvery = p.passageEvery === 0 ? 0 : (p.passageEvery || 4);
 
   container.innerHTML = `
     <div class="page-head"><h1>Settings</h1></div>
@@ -23,6 +25,21 @@ export async function renderSettings(container) {
         <p class="muted small">Signed in as ${esc(state.user?.email || '')} · Timezone: ${esc(p.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone)}</p>
       </section>
       <section class="card">
+        <h3>🎨 Appearance</h3>
+        <div class="field"><span>Color scheme</span>
+          <div class="palette-pick" role="radiogroup" aria-label="Color scheme">
+            ${PALETTES.map((x) => `
+              <label class="palette-opt">
+                <input type="radio" name="palette" value="${x.id}" ${x.id === palette ? 'checked' : ''} />
+                <span class="palette-card"><span class="palette-sw" style="--a:${x.swatch[0]};--b:${x.swatch[1]}"></span>${x.name}</span>
+              </label>`).join('')}
+          </div>
+        </div>
+        <label class="field"><span>Mode</span>
+          <select name="theme">${['system', 'light', 'dark'].map((t) => `<option value="${t}" ${t === (p.theme || 'system') ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select></label>
+        <p class="muted small">Changes preview instantly — press Save to keep them.</p>
+      </section>
+      <section class="card">
         <h3>Preferences</h3>
         <div class="form-row">
           <label class="field"><span>Currency</span>
@@ -30,8 +47,10 @@ export async function renderSettings(container) {
           <label class="field"><span>Week starts on</span>
             <select name="weekStart"><option value="Mon" ${p.weekStart !== 'Sun' ? 'selected' : ''}>Monday</option><option value="Sun" ${p.weekStart === 'Sun' ? 'selected' : ''}>Sunday</option></select></label>
         </div>
-        <label class="field"><span>Theme</span>
-          <select name="theme">${['system', 'light', 'dark'].map((t) => `<option value="${t}" ${t === (p.theme || 'system') ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select></label>
+        <label class="field"><span>📚 Your saved passages in the Daily line</span>
+          <select name="passageEvery">
+            ${[[0, 'Never'], [7, 'About 1 in 7 days'], [4, 'About 1 in 4 days'], [2, 'About every other day']].map(([v, l]) => `<option value="${v}" ${v === passageEvery ? 'selected' : ''}>${l}</option>`).join('')}
+          </select></label>
       </section>
       <section class="card">
         <h3>Budget</h3>
@@ -64,8 +83,13 @@ export async function renderSettings(container) {
   const form = $('.settings-form', container);
   const err = $('.form-error', container);
   const editor = mountCategoryEditor($('.cat-editor', container), getCategories());
+  const saved = { theme: p.theme || 'system', palette };
 
-  form.addEventListener('change', (e) => { if (e.target.name === 'theme') applyTheme(e.target.value); });
+  // Live preview
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'theme') applyTheme(e.target.value);
+    if (e.target.name === 'palette') applyPalette(e.target.value);
+  });
 
   // Export buttons
   form.addEventListener('click', async (e) => {
@@ -99,14 +123,17 @@ export async function renderSettings(container) {
     try {
       const next = {
         displayName, currency: f.currency.value, weekStart: f.weekStart.value,
-        theme: f.theme.value, defaultBudget: dbud.value, categories: editor.get(),
+        theme: f.theme.value, palette: form.querySelector('input[name=palette]:checked')?.value || 'sand',
+        passageEvery: Number(f.passageEvery.value),
+        defaultBudget: dbud.value, categories: editor.get(),
       };
       await savePrefs(next);
       await setMonthBudget(mk, mb.value);
       const removed = editor.removed();
       if (removed.length) await reassignCategory(removed, 'others');
       state.prefs = { ...state.prefs, ...next };
-      applyTheme(next.theme);
+      applyTheme(next.theme); applyPalette(next.palette);
+      saved.theme = next.theme; saved.palette = next.palette;
       const nameEl = document.querySelector('.user-name');
       if (nameEl) nameEl.textContent = displayName;
       emit('data-changed');
@@ -118,4 +145,7 @@ export async function renderSettings(container) {
       btn.disabled = false; btn.textContent = 'Save changes';
     }
   });
+
+  // Leaving without saving → revert the preview
+  return () => { applyTheme(state.prefs?.theme || saved.theme); applyPalette(state.prefs?.palette || saved.palette); };
 }

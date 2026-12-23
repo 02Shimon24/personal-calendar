@@ -1,0 +1,8 @@
+.rv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.rv-big { font-size: 1.6rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.rv-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: .9rem; }
+.rv-list > div { display: flex; justify-content: space-between; gap: 8px; }
+.rv-list > div span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+.rv-delta.up { color: var(--danger); } .rv-delta.down { color: var(--success); }
+.rv-quote { font-family: var(--font-serif); font-style: italic; font-size: 1.05rem; line-height: 1.55; }
+.rv-big.neg { color: var(--danger); }

@@ -1,52 +1,50 @@
 /* =========================================================
-   THEME — change colors & corner roundness here.
-   Every other file uses these variables.
+   THEME — palettes (color schemes) × light/dark.
+   html[data-palette="…"] picks the scheme, html[data-theme] picks light/dark.
+   Edit or add palettes here (also add it to PALETTES in js/core/theme.js).
    ========================================================= */
 :root {
-  --bg: #FAF8F4;          /* page background (beige, leaning white) */
-  --surface: #FFFFFF;     /* cards & panels */
-  --surface-2: #F5F0E8;   /* subtle fills */
-  --sand: #EDE6DA;        /* hover / muted fills */
-  --border: #E9E2D6;
-  --accent: #B8996E;      /* highlights, active tab */
-  --accent-soft: #F3EADC;
-  --btn-bg: #8C6E47;      /* primary button (darker for contrast) */
-  --btn-text: #FFFFFF;
-  --text: #2A2622;
-  --muted: #7E766C;
-  --danger: #B5483F;
-  --danger-soft: #F8E6E3;
-  --success: #5E8B65;
+  /* Sand (original) — light */
+  --bg: #FAF8F4; --surface: #FFFFFF; --surface-2: #F5F0E8; --sand: #EDE6DA; --border: #E9E2D6;
+  --accent: #B8996E; --accent-soft: #F3EADC; --btn-bg: #8C6E47; --btn-text: #FFFFFF;
+  --text: #2A2622; --muted: #7E766C;
+  --danger: #B5483F; --danger-soft: #F8E6E3; --success: #5E8B65;
 
   /* Corner roundness — lower = sharper. */
-  --radius-lg: 12px;      /* mobile bottom sheet */
-  --radius: 10px;         /* cards, panels, dialogs */
-  --radius-sm: 6px;       /* inputs, list rows, calendar cells */
-  --radius-btn: 8px;      /* buttons, chips, toggles */
+  --radius-lg: 12px; --radius: 10px; --radius-sm: 6px; --radius-btn: 8px;
 
-  --shadow: 0 1px 2px rgba(60,45,25,.05), 0 8px 24px rgba(60,45,25,.06);
+  --shadow: 0 1px 2px rgba(40,40,40,.05), 0 8px 24px rgba(40,40,40,.06);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
   --sidebar-w: 232px;
   --tabbar-h: 64px;
   color-scheme: light;
 }
-
 [data-theme="dark"] {
-  --bg: #1C1A17;
-  --surface: #262320;
-  --surface-2: #2E2A26;
-  --sand: #39342E;
-  --border: #3A352F;
-  --accent: #C9AB80;
-  --accent-soft: #3A3229;
-  --btn-bg: #C9AB80;
-  --btn-text: #1C1A17;
-  --text: #EFE9E1;
-  --muted: #A39A8F;
-  --danger: #E07A70;
-  --danger-soft: #3D2724;
-  --success: #8DBA92;
+  --bg: #1C1A17; --surface: #262320; --surface-2: #2E2A26; --sand: #39342E; --border: #3A352F;
+  --accent: #C9AB80; --accent-soft: #3A3229; --btn-bg: #C9AB80; --btn-text: #1C1A17;
+  --text: #EFE9E1; --muted: #A39A8F;
+  --danger: #E07A70; --danger-soft: #3D2724; --success: #8DBA92;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
   color-scheme: dark;
 }
+
+/* ---------- Slate (cool blue-gray) ---------- */
+[data-palette="slate"] { --bg:#F6F7F9; --surface:#FFFFFF; --surface-2:#EEF1F5; --sand:#E3E8EF; --border:#E1E6ED; --accent:#5B7FA6; --accent-soft:#E6EEF7; --btn-bg:#3F6390; --btn-text:#FFFFFF; --text:#1F2328; --muted:#687280; }
+[data-palette="slate"][data-theme="dark"] { --bg:#15181D; --surface:#1D2128; --surface-2:#252A33; --sand:#2E3440; --border:#2E3440; --accent:#8FB0D6; --accent-soft:#26303D; --btn-bg:#8FB0D6; --btn-text:#15181D; --text:#E8EAED; --muted:#9AA3AE; }
+
+/* ---------- Sage (soft green) ---------- */
+[data-palette="sage"] { --bg:#F6F8F5; --surface:#FFFFFF; --surface-2:#EDF2EB; --sand:#E1E9DE; --border:#DFE7DC; --accent:#6E9475; --accent-soft:#E5EFE5; --btn-bg:#4E7556; --btn-text:#FFFFFF; --text:#1E241F; --muted:#68746A; }
+[data-palette="sage"][data-theme="dark"] { --bg:#161A17; --surface:#1E2420; --surface-2:#252C27; --sand:#2F3830; --border:#2F3830; --accent:#9CC2A2; --accent-soft:#25302A; --btn-bg:#9CC2A2; --btn-text:#161A17; --text:#E6ECE7; --muted:#9CA89E; }
+
+/* ---------- Ocean (blue) ---------- */
+[data-palette="ocean"] { --bg:#F4F8FB; --surface:#FFFFFF; --surface-2:#E9F2F8; --sand:#DCEAF3; --border:#DCE7EF; --accent:#2F86B5; --accent-soft:#E1F0F8; --btn-bg:#1F6F99; --btn-text:#FFFFFF; --text:#1A2530; --muted:#62717E; }
+[data-palette="ocean"][data-theme="dark"] { --bg:#0F1820; --surface:#16212B; --surface-2:#1C2934; --sand:#23323F; --border:#23323F; --accent:#6CB8E0; --accent-soft:#1B3242; --btn-bg:#6CB8E0; --btn-text:#0F1820; --text:#E3ECF2; --muted:#93A4B2; }
+
+/* ---------- Rose (dusty pink) ---------- */
+[data-palette="rose"] { --bg:#FBF7F7; --surface:#FFFFFF; --surface-2:#F6ECEE; --sand:#EFDFE2; --border:#EEE0E3; --accent:#B5677A; --accent-soft:#F6E6EA; --btn-bg:#9A4E61; --btn-text:#FFFFFF; --text:#2A2023; --muted:#7D6A6F; }
+[data-palette="rose"][data-theme="dark"] { --bg:#1C1618; --surface:#251D20; --surface-2:#2D2428; --sand:#382C31; --border:#382C31; --accent:#E09AAB; --accent-soft:#3A2A30; --btn-bg:#E09AAB; --btn-text:#1C1618; --text:#F0E6E8; --muted:#AE9CA1; }
+
+/* ---------- Graphite (neutral, no tint) ---------- */
+[data-palette="graphite"] { --bg:#F7F7F7; --surface:#FFFFFF; --surface-2:#EFEFEF; --sand:#E4E4E4; --border:#E2E2E2; --accent:#555555; --accent-soft:#ECECEC; --btn-bg:#2B2B2B; --btn-text:#FFFFFF; --text:#1D1D1D; --muted:#6E6E6E; }
+[data-palette="graphite"][data-theme="dark"] { --bg:#121212; --surface:#1B1B1B; --surface-2:#232323; --sand:#2C2C2C; --border:#2C2C2C; --accent:#C8C8C8; --accent-soft:#2A2A2A; --btn-bg:#E6E6E6; --btn-text:#121212; --text:#ECECEC; --muted:#A0A0A0; }

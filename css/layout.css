@@ -41,7 +41,7 @@
   .topbar { padding: 16px 16px 4px; }
   .view { padding: 12px 16px calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom)); }
   .tabbar {
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(5, 1fr);
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
@@ -50,16 +50,16 @@
   }
   .tabbar a {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    font-size: .7rem; color: var(--muted); font-weight: 600;
+    font-size: .66rem; color: var(--muted); font-weight: 600; min-width: 0;
   }
-  .tabbar a span { font-size: 1.25rem; filter: grayscale(.6); }
+  .tabbar a span { font-size: 1.2rem; filter: grayscale(.6); }
   .tabbar a.active { color: var(--text); }
   .tabbar a.active span { filter: none; }
 }
 
 /* ---------- Day panel ---------- */
 .backdrop {
-  position: fixed; inset: 0; z-index: 40; background: rgba(30,24,16,.3);
+  position: fixed; inset: 0; z-index: 40; background: rgba(20,20,20,.3);
   opacity: 0; pointer-events: none; transition: opacity .25s;
 }
 .backdrop.open { opacity: 1; pointer-events: auto; }
@@ -99,6 +99,11 @@
   background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: var(--radius-btn); font-size: .82rem; box-shadow: var(--shadow);
   max-width: calc(100% - 24px); text-align: center;
 }
+.update-banner {
+  position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 96;
+  display: flex; align-items: center; gap: 12px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); padding: 8px 8px 8px 16px; border-radius: var(--radius); box-shadow: var(--shadow); font-size: .88rem;
+}
 .toast {
   position: fixed; left: 50%; bottom: 24px; translate: -50% 20px; z-index: 95;
   background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: var(--radius-btn); font-size: .88rem;
@@ -106,10 +111,24 @@
 }
 .toast.show { opacity: 1; translate: -50% 0; }
 .toast.error { background: var(--danger); color: #fff; }
-@media (max-width: 820px) { .toast { bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); } }
+@media (max-width: 820px) {
+  .toast, .update-banner { bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
+}
 
 @media (max-width: 480px) {
   .greeting { font-size: .95rem; }
   .today-label { display: none; }
   .topbar-right .chip { max-width: 52vw; }
 }
+
+/* ---------- Palette picker (Settings) ---------- */
+.palette-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.palette-opt { position: relative; cursor: pointer; }
+.palette-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.palette-card {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-weight: 600; font-size: .88rem;
+}
+.palette-sw { width: 22px; height: 22px; border-radius: 50%; flex: none; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); border: 1px solid rgba(0,0,0,.12); }
+.palette-opt input:checked + .palette-card { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.palette-opt input:focus-visible + .palette-card { outline: 2px solid var(--accent); outline-offset: 2px; }

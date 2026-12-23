@@ -9,6 +9,7 @@ const SOURCE_LABEL = {
   QuoteSlate: 'Quotes powered by the QuoteSlate API',
   'randomapi.dev': 'via randomapi.dev',
   library: 'from your classics library',
+  passage: '📚 from your saved passages',
 };
 
 export function mountQuoteCard(el) {

@@ -1,13 +1,15 @@
 /* =========================================================
    Daily Classic Line — data layer
    Order: ① today's cached quote (Firestore)
-          ② quote pool from APIs (cached on device, refilled ~monthly)
+          ② sometimes (Settings: ~1 in N days) one of YOUR saved reading passages
+          ③ quote pool from APIs (cached on device, refilled ~monthly)
                a. QuoteSlate  — filtered to classical authors
                b. randomapi.dev — public-domain quotes (backup)
-          ③ built-in classics.js (always works, even offline)
+          ④ built-in classics.js (always works, even offline)
    Firestore: users/{uid}/quoteDaily/{YYYY-MM-DD}, users/{uid}/quoteFavorites/{id}
    ========================================================= */
 import { getOne, setOne, removeOne, list } from '../../core/db.js';
+import { state } from '../../core/store.js';
 import { todayISO } from '../../utils/date.js';
 import CLASSICS from './classics.js';
 
@@ -115,16 +117,38 @@ function pickLibrary(avoidText, seedDate) {
   return { ...options[i], source: 'library' };
 }
 
+/* ---------- Your saved passages (Reading tab) ---------- */
+/** Settings → "Passages in Daily line": 0 = never, otherwise ~1 in N days (default 4). */
+const passageEvery = () => {
+  const n = state.prefs?.passageEvery;
+  return n === 0 ? 0 : (Number(n) || 4);
+};
+
+async function pickPassage(avoidText) {
+  const every = passageEvery();
+  if (!every || Math.random() >= 1 / every) return null;
+  try {
+    const [passages, books] = await Promise.all([list('passages'), list('books')]);
+    const options = passages.filter((p) => p.text && p.text !== avoidText && p.text.length <= 400);
+    if (!options.length) return null;
+    const p = options[Math.floor(Math.random() * options.length)];
+    const b = books.find((x) => x.id === p.bookId);
+    return { text: p.text, author: b?.author || 'Unknown', work: b?.title || '', source: 'passage' };
+  } catch (e) { console.error(e); return null; }
+}
+
 /* ---------- Public API ---------- */
 /** A new quote for `date` (avoids repeating `avoidText`). Saves it as that day's quote. */
 export async function newQuote(date = todayISO(), avoidText = null) {
-  let q = null;
-  const pool = await getPool();
-  while (pool.quotes.length && !q) {
-    const c = pool.quotes.shift();
-    if (c.text !== avoidText) q = c;
+  let q = await pickPassage(avoidText);
+  if (!q) {
+    const pool = await getPool();
+    while (pool.quotes.length && !q) {
+      const c = pool.quotes.shift();
+      if (c.text !== avoidText) q = c;
+    }
+    if (pool.at) write(POOL_KEY, pool);
   }
-  if (pool.at) write(POOL_KEY, pool);
   if (!q) q = pickLibrary(avoidText, avoidText ? null : date);
   const rec = { date, text: q.text, author: q.author, work: q.work || '', source: q.source };
   setOne(`quoteDaily/${date}`, rec, false).catch((e) => console.error(e));

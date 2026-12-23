@@ -2,13 +2,16 @@
 import { $, toast } from './utils/dom.js';
 import { state, emit } from './core/store.js';
 import { watchAuth, logout } from './core/auth.js';
-import { applyTheme, currentTheme, nextTheme, themeIcon, themeName } from './core/theme.js';
+import { applyTheme, applyPalette, currentTheme, nextTheme, themeIcon, themeName } from './core/theme.js';
 import { registerRoute, startRouter, stopRouter } from './core/router.js';
+import { registerPWA } from './core/pwa.js';
 import { getPrefs, savePrefs } from './features/settings/settings.service.js';
 import { renderAuth } from './features/auth/auth.view.js';
 import { renderOnboarding } from './features/onboarding/onboarding.view.js';
 import { renderCalendar } from './features/calendar/calendar.view.js';
 import { renderBudget } from './features/budget/budget.view.js';
+import { renderReading } from './features/reading/reading.view.js';
+import { renderReview } from './features/review/review.view.js';
 import { renderCountdowns, startPinnedChip } from './features/countdown/countdown.view.js';
 import { renderSettings } from './features/settings/settings.view.js';
 import { initDayPanel, closeDayPanel } from './features/dayPanel/dayPanel.view.js';
@@ -17,8 +20,12 @@ import { longDate, todayISO } from './utils/date.js';
 
 registerRoute('calendar', renderCalendar);
 registerRoute('budget', renderBudget);
+registerRoute('reading', renderReading);
+registerRoute('review', renderReview);
 registerRoute('countdown', renderCountdowns);
 registerRoute('settings', renderSettings);
+
+registerPWA();
 
 const loader = $('#loader');
 const authRoot = $('#auth-root');
@@ -68,6 +75,7 @@ watchAuth(async (user) => {
 
 function enterApp() {
   applyTheme(state.prefs.theme || 'system');
+  applyPalette(state.prefs.palette || 'sand');
   updateThemeButton();
   renderHeader();
   show('shell');
@@ -93,16 +101,16 @@ function renderHeader() {
 function updateThemeButton() {
   const btn = $('#theme-toggle');
   btn.textContent = themeIcon(currentTheme());
-  btn.title = `Theme: ${themeName(currentTheme())} (click to change)`;
+  btn.title = `Mode: ${themeName(currentTheme())} (click to change)`;
 }
 
-// Theme toggle: light → dark → system
+// Mode toggle: light → dark → system (color scheme is in Settings → Appearance)
 $('#theme-toggle').addEventListener('click', async () => {
   const next = nextTheme(currentTheme());
   applyTheme(next);
   updateThemeButton();
   if (state.prefs) state.prefs.theme = next;
-  toast(`Theme: ${themeName(next)}`);
+  toast(`Mode: ${themeName(next)}`);
   try { await savePrefs({ theme: next }); } catch (e) { console.error(e); }
 });
 
